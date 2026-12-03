@@ -15,7 +15,7 @@ finished **2nd of 9 teams** on the public portal, 1st in two of the four scenari
 </p>
 <p align="center"><em>One turn of the agent: one of three pricing strategies sets prices and stock, then the market settles.</em></p>
 
-**[How the agent works: the illustrated explainer →](https://digioref.github.io/AIRIC_Hackaton_Dynamic_Pricing/)**
+**[How the agent works: the illustrated explainer →](https://digioref.github.io/Dynamic_Pricing_Agent/)**
 ## Results
 
 Public portal at the deadline, 30 November 2026: the last page with the final bundle live, 9 teams plus
@@ -174,7 +174,7 @@ moved whenever any team uploaded. We decided changes offline:
   which can flatter it.
 
 How each part of the agent behaves, in plain words and with its parameters, is in the
-[explainer](https://digioref.github.io/AIRIC_Hackaton_Dynamic_Pricing/).
+[explainer](https://digioref.github.io/Dynamic_Pricing_Agent/).
 
 ## Team
 The team is composed of:
