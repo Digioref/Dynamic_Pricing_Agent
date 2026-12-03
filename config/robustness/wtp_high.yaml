@@ -1,0 +1,183 @@
+# Robustness: official default with every willingness-to-pay range doubled.
+turns: 40
+seed: 42
+initial_state:
+  starting_capital: 12000.0
+  initial_inventory: {}
+suppliers:
+  CHIP:
+    production_min: 34
+    production_max: 52
+    base_price: 15.0
+    stock_capacity: 260
+    price_stock_factor: 0.25
+    price_floor_multiplier: 0.55
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 2
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.15
+      decrease_percentage: 0.08
+  DISPLAY:
+    production_min: 17
+    production_max: 26
+    base_price: 25.0
+    stock_capacity: 130
+    price_stock_factor: 0.3
+    price_floor_multiplier: 0.5
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 2
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.2
+      decrease_percentage: 0.1
+  BATTERY:
+    production_min: 26
+    production_max: 35
+    base_price: 10.0
+    stock_capacity: 175
+    price_stock_factor: 0.2
+    price_floor_multiplier: 0.5
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 3
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.12
+      decrease_percentage: 0.1
+  CASING:
+    production_min: 23
+    production_max: 32
+    base_price: 6.0
+    stock_capacity: 160
+    price_stock_factor: 0.15
+    price_floor_multiplier: 0.45
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 3
+      high_stock_consecutive_turns: 4
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.08
+      decrease_percentage: 0.12
+production:
+  capacity_per_turn: null
+consumer_market:
+  base_customers: 25
+  amplitude: 8
+  period_divisor: 5.0
+  price_sensitivity_beta: 0.01
+  segments:
+    BUDGET:
+      share: 0.45
+      preferences:
+        SMARTWATCH: 3
+        PHONE: 2
+        TABLET: 1
+      willingness_to_pay:
+        SMARTWATCH:
+        - 180.0
+        - 360.0
+        PHONE:
+        - 300.0
+        - 560.0
+        TABLET:
+        - 360.0
+        - 640.0
+    MAINSTREAM:
+      share: 0.35
+      preferences:
+        PHONE: 3
+        TABLET: 2
+        CONSOLE: 1
+        LAPTOP: 1
+      willingness_to_pay:
+        PHONE:
+        - 500.0
+        - 840.0
+        TABLET:
+        - 600.0
+        - 1040.0
+        CONSOLE:
+        - 700.0
+        - 1200.0
+        LAPTOP:
+        - 900.0
+        - 1500.0
+    PREMIUM:
+      share: 0.2
+      preferences:
+        LAPTOP: 3
+        CONSOLE: 2
+        PHONE: 1
+      willingness_to_pay:
+        LAPTOP:
+        - 1600.0
+        - 2800.0
+        CONSOLE:
+        - 1200.0
+        - 2000.0
+        PHONE:
+        - 800.0
+        - 1300.0
+goods:
+  raw_materials:
+  - CHIP
+  - DISPLAY
+  - BATTERY
+  - CASING
+  finished_goods:
+  - PHONE
+  - LAPTOP
+  - TABLET
+  - SMARTWATCH
+  - CONSOLE
+  recipes:
+    RECIPE_PHONE:
+      output_good: PHONE
+      inputs:
+        CHIP: 1
+        DISPLAY: 1
+        BATTERY: 1
+        CASING: 1
+    RECIPE_LAPTOP:
+      output_good: LAPTOP
+      inputs:
+        CHIP: 2
+        DISPLAY: 1
+        BATTERY: 1
+        CASING: 1
+    RECIPE_TABLET:
+      output_good: TABLET
+      inputs:
+        CHIP: 1
+        DISPLAY: 1
+        BATTERY: 1
+    RECIPE_SMARTWATCH:
+      output_good: SMARTWATCH
+      inputs:
+        CHIP: 1
+        BATTERY: 1
+        CASING: 1
+    RECIPE_CONSOLE:
+      output_good: CONSOLE
+      inputs:
+        CHIP: 3
+        CASING: 2
+        BATTERY: 1
+agents:
+  directory: ../src/dme_simulator/agents
+  decide_timeout_ms: 100.0
+  observe_all_transactions: false
+output:
+  directory: outputs/robustness/wtp_high
+  prefix: market
+  render_plots: false
+  progress_interval_turns: 5
+  dashboard: terminal
+  turn_delay_seconds: 0.0

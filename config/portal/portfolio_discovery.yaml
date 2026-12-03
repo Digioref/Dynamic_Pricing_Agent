@@ -1,0 +1,192 @@
+# Portal scenario "portfolio_discovery" (local reconstruction): 300 turns, start capital 40,000.
+# Fitted to the final cash of the portal's baseline agents: a high-value, low-volume market
+# (material prices and willingness to pay x8.7, customers x2.9, supply x2.2), beta 0.0011,
+# production capacity 20 per turn, 200 units of every finished good in stock at the start.
+# See also portfolio_cap3.yaml, which follows the portal's curves more closely.
+turns: 300
+seed: 42
+initial_state:
+  starting_capital: 40000.0
+  initial_inventory:
+    PHONE: 200
+    LAPTOP: 200
+    TABLET: 200
+    SMARTWATCH: 200
+    CONSOLE: 200
+suppliers:
+  CHIP:
+    production_min: 74
+    production_max: 113
+    base_price: 131.1
+    stock_capacity: 564
+    price_stock_factor: 0.25
+    price_floor_multiplier: 0.55
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 2
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.15
+      decrease_percentage: 0.08
+  DISPLAY:
+    production_min: 37
+    production_max: 56
+    base_price: 218.5
+    stock_capacity: 282
+    price_stock_factor: 0.3
+    price_floor_multiplier: 0.5
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 2
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.2
+      decrease_percentage: 0.1
+  BATTERY:
+    production_min: 56
+    production_max: 76
+    base_price: 87.4
+    stock_capacity: 380
+    price_stock_factor: 0.2
+    price_floor_multiplier: 0.5
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 3
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.12
+      decrease_percentage: 0.1
+  CASING:
+    production_min: 50
+    production_max: 69
+    base_price: 52.44
+    stock_capacity: 347
+    price_stock_factor: 0.15
+    price_floor_multiplier: 0.45
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 3
+      high_stock_consecutive_turns: 4
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.08
+      decrease_percentage: 0.12
+production:
+  capacity_per_turn: 20
+consumer_market:
+  base_customers: 72
+  amplitude: 23
+  period_divisor: 5.0
+  price_sensitivity_beta: 0.0011
+  segments:
+    BUDGET:
+      share: 0.45
+      preferences:
+        SMARTWATCH: 3
+        PHONE: 2
+        TABLET: 1
+      willingness_to_pay:
+        SMARTWATCH:
+        - 778.5
+        - 1557.0
+        PHONE:
+        - 1297.5
+        - 2422.0
+        TABLET:
+        - 1557.0
+        - 2768.0
+    MAINSTREAM:
+      share: 0.35
+      preferences:
+        PHONE: 3
+        TABLET: 2
+        CONSOLE: 1
+        LAPTOP: 1
+      willingness_to_pay:
+        PHONE:
+        - 2162.5
+        - 3633.0
+        TABLET:
+        - 2595.0
+        - 4498.0
+        CONSOLE:
+        - 3027.5
+        - 5190.0
+        LAPTOP:
+        - 3892.5
+        - 6487.5
+    PREMIUM:
+      share: 0.2
+      preferences:
+        LAPTOP: 3
+        CONSOLE: 2
+        PHONE: 1
+      willingness_to_pay:
+        LAPTOP:
+        - 6920.0
+        - 12110.0
+        CONSOLE:
+        - 5190.0
+        - 8650.0
+        PHONE:
+        - 3460.0
+        - 5622.5
+goods:
+  raw_materials:
+  - CHIP
+  - DISPLAY
+  - BATTERY
+  - CASING
+  finished_goods:
+  - PHONE
+  - LAPTOP
+  - TABLET
+  - SMARTWATCH
+  - CONSOLE
+  recipes:
+    RECIPE_PHONE:
+      output_good: PHONE
+      inputs:
+        CHIP: 1
+        DISPLAY: 1
+        BATTERY: 1
+        CASING: 1
+    RECIPE_LAPTOP:
+      output_good: LAPTOP
+      inputs:
+        CHIP: 2
+        DISPLAY: 1
+        BATTERY: 1
+        CASING: 1
+    RECIPE_TABLET:
+      output_good: TABLET
+      inputs:
+        CHIP: 1
+        DISPLAY: 1
+        BATTERY: 1
+    RECIPE_SMARTWATCH:
+      output_good: SMARTWATCH
+      inputs:
+        CHIP: 1
+        BATTERY: 1
+        CASING: 1
+    RECIPE_CONSOLE:
+      output_good: CONSOLE
+      inputs:
+        CHIP: 3
+        CASING: 2
+        BATTERY: 1
+agents:
+  directory: ../src/dme_simulator/agents
+  decide_timeout_ms: 100.0
+  observe_all_transactions: false
+output:
+  directory: outputs/portal/portfolio_discovery
+  prefix: market
+  render_plots: false
+  progress_interval_turns: 5
+  dashboard: none
+  turn_delay_seconds: 0.0

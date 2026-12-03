@@ -1,0 +1,123 @@
+# Robustness: a different economy.  3 materials (ALPHA, BETA, GAMMA), 3 goods (DRONE, ROBOT, KIT),
+# new recipes and customer segments; 35 turns, start capital 15,000.  Nothing here matches the
+# official goods, so it checks that an agent assumes nothing about them.
+turns: 35
+seed: 7
+initial_state:
+  starting_capital: 15000.0
+  initial_inventory: {}
+suppliers:
+  ALPHA:
+    production_min: 20
+    production_max: 30
+    base_price: 40.0
+    stock_capacity: 150
+    price_stock_factor: 0.25
+    price_floor_multiplier: 0.5
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 2
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.15
+      decrease_percentage: 0.08
+  BETA:
+    production_min: 30
+    production_max: 45
+    base_price: 20.0
+    stock_capacity: 220
+    price_stock_factor: 0.2
+    price_floor_multiplier: 0.5
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 2
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.15
+      decrease_percentage: 0.08
+  GAMMA:
+    production_min: 15
+    production_max: 22
+    base_price: 8.0
+    stock_capacity: 110
+    price_stock_factor: 0.15
+    price_floor_multiplier: 0.45
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 2
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.15
+      decrease_percentage: 0.08
+production:
+  capacity_per_turn: null
+consumer_market:
+  base_customers: 30
+  amplitude: 10
+  period_divisor: 4.0
+  price_sensitivity_beta: 0.02
+  segments:
+    HOBBY:
+      share: 0.6
+      preferences:
+        KIT: 3
+        DRONE: 2
+      willingness_to_pay:
+        KIT:
+        - 60.0
+        - 140.0
+        DRONE:
+        - 200.0
+        - 380.0
+    PRO:
+      share: 0.4
+      preferences:
+        ROBOT: 3
+        DRONE: 1
+      willingness_to_pay:
+        ROBOT:
+        - 500.0
+        - 1100.0
+        DRONE:
+        - 350.0
+        - 600.0
+goods:
+  raw_materials:
+  - ALPHA
+  - BETA
+  - GAMMA
+  finished_goods:
+  - DRONE
+  - ROBOT
+  - KIT
+  recipes:
+    MAKE_DRONE:
+      output_good: DRONE
+      inputs:
+        ALPHA: 2
+        BETA: 1
+    MAKE_ROBOT:
+      output_good: ROBOT
+      inputs:
+        ALPHA: 1
+        BETA: 2
+        GAMMA: 2
+    MAKE_KIT:
+      output_good: KIT
+      inputs:
+        BETA: 1
+        GAMMA: 1
+agents:
+  directory: ../src/dme_simulator/agents
+  decide_timeout_ms: 100.0
+  observe_all_transactions: false
+output:
+  directory: outputs/robustness/alt_goods
+  prefix: market
+  render_plots: false
+  progress_interval_turns: 5
+  dashboard: terminal
+  turn_delay_seconds: 0.0

@@ -1,0 +1,186 @@
+# Portal scenario "gauntlet" (local reconstruction).  Only the name, the length (300 turns) and the
+# start capital (420,000) were public; the market was fitted to the final cash of the portal's
+# baseline agents (Patient, Dummy, PriceWar): about the default market x50 (customers x53, supply
+# x47), material prices x3.8, willingness to pay x1.1, price sensitivity beta 0.022.
+turns: 300
+seed: 42
+initial_state:
+  starting_capital: 420000.0
+  initial_inventory: {}
+suppliers:
+  CHIP:
+    production_min: 1612
+    production_max: 2465
+    base_price: 57.45
+    stock_capacity: 12324
+    price_stock_factor: 0.25
+    price_floor_multiplier: 0.55
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 2
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.15
+      decrease_percentage: 0.08
+  DISPLAY:
+    production_min: 806
+    production_max: 1232
+    base_price: 95.75
+    stock_capacity: 6162
+    price_stock_factor: 0.3
+    price_floor_multiplier: 0.5
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 2
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.2
+      decrease_percentage: 0.1
+  BATTERY:
+    production_min: 1232
+    production_max: 1659
+    base_price: 38.3
+    stock_capacity: 8295
+    price_stock_factor: 0.2
+    price_floor_multiplier: 0.5
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 3
+      high_stock_consecutive_turns: 5
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.12
+      decrease_percentage: 0.1
+  CASING:
+    production_min: 1090
+    production_max: 1517
+    base_price: 22.98
+    stock_capacity: 7584
+    price_stock_factor: 0.15
+    price_floor_multiplier: 0.45
+    adaptation:
+      enabled: true
+      low_stock_consecutive_turns: 3
+      high_stock_consecutive_turns: 4
+      empty_stock_percentage: 0.05
+      full_stock_percentage: 0.95
+      increase_percentage: 0.08
+      decrease_percentage: 0.12
+production:
+  capacity_per_turn: null
+consumer_market:
+  base_customers: 1318
+  amplitude: 422
+  period_divisor: 5.0
+  price_sensitivity_beta: 0.022
+  segments:
+    BUDGET:
+      share: 0.45
+      preferences:
+        SMARTWATCH: 3
+        PHONE: 2
+        TABLET: 1
+      willingness_to_pay:
+        SMARTWATCH:
+        - 99.9
+        - 199.8
+        PHONE:
+        - 166.5
+        - 310.8
+        TABLET:
+        - 199.8
+        - 355.2
+    MAINSTREAM:
+      share: 0.35
+      preferences:
+        PHONE: 3
+        TABLET: 2
+        CONSOLE: 1
+        LAPTOP: 1
+      willingness_to_pay:
+        PHONE:
+        - 277.5
+        - 466.2
+        TABLET:
+        - 333.0
+        - 577.2
+        CONSOLE:
+        - 388.5
+        - 666.0
+        LAPTOP:
+        - 499.5
+        - 832.5
+    PREMIUM:
+      share: 0.2
+      preferences:
+        LAPTOP: 3
+        CONSOLE: 2
+        PHONE: 1
+      willingness_to_pay:
+        LAPTOP:
+        - 888.0
+        - 1554.0
+        CONSOLE:
+        - 666.0
+        - 1110.0
+        PHONE:
+        - 444.0
+        - 721.5
+goods:
+  raw_materials:
+  - CHIP
+  - DISPLAY
+  - BATTERY
+  - CASING
+  finished_goods:
+  - PHONE
+  - LAPTOP
+  - TABLET
+  - SMARTWATCH
+  - CONSOLE
+  recipes:
+    RECIPE_PHONE:
+      output_good: PHONE
+      inputs:
+        CHIP: 1
+        DISPLAY: 1
+        BATTERY: 1
+        CASING: 1
+    RECIPE_LAPTOP:
+      output_good: LAPTOP
+      inputs:
+        CHIP: 2
+        DISPLAY: 1
+        BATTERY: 1
+        CASING: 1
+    RECIPE_TABLET:
+      output_good: TABLET
+      inputs:
+        CHIP: 1
+        DISPLAY: 1
+        BATTERY: 1
+    RECIPE_SMARTWATCH:
+      output_good: SMARTWATCH
+      inputs:
+        CHIP: 1
+        BATTERY: 1
+        CASING: 1
+    RECIPE_CONSOLE:
+      output_good: CONSOLE
+      inputs:
+        CHIP: 3
+        CASING: 2
+        BATTERY: 1
+agents:
+  directory: ../src/dme_simulator/agents
+  decide_timeout_ms: 100.0
+  observe_all_transactions: false
+output:
+  directory: outputs/portal/gauntlet
+  prefix: market
+  render_plots: false
+  progress_interval_turns: 5
+  dashboard: none
+  turn_delay_seconds: 0.0

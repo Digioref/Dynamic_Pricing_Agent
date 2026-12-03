@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Environments
+.venv/
+.conda/
+.env
+
+# Simulation outputs, recordings and built bundles (tools/validate.py writes outputs/submission/)
+outputs/
+recordings/
+*.jsonl
+*.log
+*.zip
+build/
+dist/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/settings.local.json

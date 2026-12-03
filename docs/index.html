@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the agent plays the market</title>
+<meta name="description" content="How a dynamic pricing agent for the AIRIC-Polimi hackathon buys parts, builds products and sets prices: explained in plain words, with the technical details.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work: an explainer for a non-technical reader, with the technical layer kept visible but secondary
+   IDEA   each section: the idea in plain words, a picture of it, then "Under the hood" with the real rules and numbers
+   PICTURE the agent as a small shop: buy parts, build, put price tags on the shelf
+   COLOUR white, ink #14161a, UI teal #0b5d63; chart teal = the agent, orange = rivals; night #0d1416
+   TYPE   Libre Caslon Text for titles and figures, Inter for text
+   LAYOUT title + results; at-a-glance cards; then one band per behaviour: text and hood on the left, figure on the right */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e4eae9);--muted:light-dark(#4c5257,#9eabad);--rule:light-dark(#d5d9dc,#2a3639);--panel:light-dark(#f4f7f7,#132024);--teal:light-dark(#0b5d63,#5cc2b8);--on-teal:light-dark(#ffffff,#08292c);--s1:light-dark(#009192,#1fa89e);--s2:light-dark(#c9561a,#e0702c);--band:light-dark(#eef5f4,#15272a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,.stat b,.num{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;letter-spacing:-.02em}
+h1{font-size:clamp(34px,4.6vw,52px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+h3{font-size:22px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 12px}
+a{color:var(--teal);overflow-wrap:anywhere}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace}
+b,strong{font-weight:600}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.kicker{font-size:14px;color:var(--muted);margin-bottom:10px}
+.lead{font-size:18px;max-width:760px}
+.plain{font-size:17px;max-width:720px}
+.first{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start;margin-top:18px}
+.stats{border-top:2px solid var(--ink)}
+.stat{padding:11px 0;border-bottom:1px solid var(--rule)}
+.stat b{display:block;font-size:38px;line-height:1.05;font-weight:400}
+.stat span{color:var(--muted);font-size:14px}
+figure{margin:0}
+.fig{position:relative}
+.fig>svg{display:block;width:100%;overflow:visible}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-bottom:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend i.line{height:0;border-top:2px solid;border-radius:0;vertical-align:4px;width:18px}
+.legend i.dash{height:0;border-top:2px dashed;border-radius:0;vertical-align:4px;width:18px}
+nav.toc{border-block:1px solid var(--rule);background:var(--bg);padding:8px max(5vw,16px);z-index:5}
+nav.toc .scroll{display:flex;gap:4px 18px;overflow-x:auto;white-space:nowrap;max-width:1180px;margin:0 auto}
+nav.toc a{text-decoration:none;color:var(--ink);font-size:14px;padding:6px 0;flex:none}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--teal);text-decoration:underline}
+@media(min-width:900px){nav.toc{position:sticky;top:0}}
+section{border-bottom:1px solid var(--rule)}
+section.alt{background:var(--band)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(22px,3.5vw,48px);align-items:start}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:16px}
+.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-top:16px}
+.glance a{display:block;text-decoration:none;color:var(--ink);border-top:3px solid var(--teal);background:var(--panel);padding:12px 14px 14px}
+.glance a:hover,.glance a:focus-visible{background:var(--band)}
+.glance .num{font-size:28px;color:var(--teal);line-height:1}
+.glance b{display:block;margin:6px 0 4px;font-size:16px}
+.glance span{font-size:14px;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:16px}
+.step{border:1px solid var(--rule);background:var(--bg);padding:14px 16px}
+.step svg{width:44px;height:44px;display:block;margin-bottom:6px;fill:none;stroke:var(--teal);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.step b{display:block;font-size:17px;margin-bottom:4px}
+.step p{font-size:15px;margin:0}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:16px}
+.rule{border-left:3px solid var(--s2);padding:4px 0 4px 12px;font-size:15px}
+.rule b{display:block;font-size:16px}
+dl.gloss{display:grid;grid-template-columns:9em minmax(0,1fr);gap:6px 14px;margin:0;font-size:15px}
+dl.gloss dt{font-weight:600}
+dl.gloss dd{margin:0}
+.hood{margin-top:18px;border:1px solid var(--rule);border-left:4px solid var(--teal);background:var(--panel);padding:12px 16px 10px}
+.hood .h{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin:0 0 6px}
+.hood ul{margin:0;padding-left:18px;font-size:15px}
+.hood li{margin-bottom:6px}
+.hood.wide ul{columns:2 400px;column-gap:40px}
+.hood.wide li{break-inside:avoid}
+.hood .code{font-size:13px;color:var(--muted);margin:6px 0 2px}
+.sub{border-top:1px solid var(--rule);padding-top:26px;margin-top:30px}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--on-teal);background:var(--teal);padding:2px 8px;margin-bottom:8px}
+.ctl{margin-bottom:10px}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.ctl output{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+input[type=range]{width:100%;height:40px;accent-color:var(--teal);margin:0}
+input[type=range]:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+button.b{min-height:40px;padding:8px 12px;font:500 14px Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--rule);cursor:pointer}
+button.b:hover,button.b:focus-visible{border-color:var(--teal);color:var(--teal)}
+.formula{font-family:"Libre Caslon Text",Georgia,serif;font-size:clamp(22px,2.3vw,28px);line-height:1.2;margin:4px 0 10px}
+.big{font-family:"Libre Caslon Text",Georgia,serif;font-size:44px;line-height:1;margin:6px 0 2px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--rule);padding:6px 9px;font-size:13px;line-height:1.4;white-space:nowrap;display:none;box-shadow:0 2px 6px rgba(0,0,0,.12);z-index:3}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:last-child,th:last-child{padding-left:22px}
+.scroll{overflow-x:auto}
+footer{padding:26px max(5vw,16px);font-size:14px;color:var(--muted)}
+svg text{font-family:Inter,system-ui,sans-serif}
+.node rect{fill:var(--bg);stroke:var(--rule);stroke-width:1.5}
+.node .t{fill:var(--ink);font-weight:600;font-size:14px}
+.node .s{fill:var(--muted);font-size:13px}
+.node.q rect{fill:var(--panel)}
+.node.pick{cursor:pointer}
+.node.pick:hover rect,.node.pick:focus-visible rect{stroke:var(--teal);stroke-width:2.5}
+.node.pick:focus{outline:none}
+.node.on rect{fill:var(--teal);stroke:var(--teal)}
+.node.on .t,.node.on .s{fill:var(--on-teal)}
+.wire{fill:none;stroke:var(--muted);stroke-width:1.5}
+.wire.on{stroke:var(--teal);stroke-width:3}
+.lab{fill:var(--muted);font-size:13px;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.axis{stroke:var(--rule);stroke-width:1}
+.base{stroke:var(--muted);stroke-width:1}
+.tick{fill:var(--muted);font-size:13px}
+.val{fill:var(--ink);font-size:13px;font-weight:600}
+.name{fill:var(--ink);font-size:14px;font-weight:600}
+.s1f{fill:var(--s1)}.s2f{fill:var(--s2)}
+.s1l{fill:none;stroke:var(--s1);stroke-width:2}
+.inkdash{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:6 5}
+.ref{stroke:var(--ink);stroke-width:1;stroke-dasharray:4 4}
+.cap{fill:none;stroke:var(--s1);stroke-width:1.5;stroke-dasharray:4 3}
+.dot{fill:var(--s1);stroke:var(--bg);stroke-width:2}
+.hollow{fill:var(--bg);stroke:var(--s1);stroke-width:2}
+.optlab{fill:var(--ink);font-size:14px;font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.bandfill{fill:var(--s2);opacity:.12}
+@media(max-width:900px){.first,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.res thead{display:none}.res tr{display:block;border-bottom:1px solid var(--rule);padding:10px 0}.res td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.res td::before{content:attr(data-l);color:var(--muted);text-align:left}.res td:first-child{font-weight:600}.res td:first-child::before{content:none}.res td:last-child{padding-left:0;flex-wrap:wrap}.res .other{color:var(--muted)}}
+@media(max-width:520px){dl.gloss{grid-template-columns:minmax(0,1fr)}dl.gloss dd{margin-bottom:6px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:30px">
+<div class="wrap">
+<p class="kicker">AIRIC-Polimi Dynamic Pricing hackathon · November 2026</p>
+<h1>How the agent plays the market</h1>
+<p class="lead">Our agent runs a small electronics business inside a simulated market. Every turn it buys parts at auction, assembles devices and puts them on sale against the agents of rival teams. This page explains how it decides: each section gives the idea in plain words and a picture, then the technical details <b>under the hood</b>.</p>
+<div class="first">
+<figure>
+<div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>The agent</span><span><i style="background:var(--s2)"></i>Best other team</span></div>
+<div class="fig" id="resfig"><svg id="ressvg" role="img" aria-label="Final cash in the four portal scenarios, as a percentage of the top team: default 100 against 39, gauntlet 86 against 100, portfolio_discovery 100 against 98, seasonal_bottleneck 75 against 100."></svg><div class="tip"></div></div>
+<figcaption>Final cash on the public leaderboard at the deadline, as % of the top team in each scenario (9 teams + 3 baseline bots per match). Hover a bar for the cash.</figcaption>
+</figure>
+<aside class="stats" aria-label="Overall result">
+<div class="stat"><b>2nd</b><span>of 9 teams overall</span></div>
+<div class="stat"><b>1.75</b><span>average place over four scenarios (winner 1.50)</span></div>
+<div class="stat"><b>2 of 4</b><span>scenarios won outright</span></div>
+<div class="stat"><b>32&nbsp;ms</b><span>slowest decision; the limit is 100&nbsp;ms</span></div>
+</aside>
+</div>
+</div>
+</header>
+
+<nav class="toc" aria-label="Sections"><div class="scroll">
+<a href="#game">The game</a><a href="#turn">A turn</a><a href="#listings">Price tags</a><a href="#depth">How much stock</a><a href="#planners">Pricing</a><a href="#buying">Buying</a><a href="#end">The ending</a><a href="#speed">Speed and safety</a><a href="#results">Results</a>
+</div></nav>
+
+<main>
+<section class="band"><div class="wrap">
+<h2>The agent at a glance</h2>
+<div class="glance">
+<a href="#listings"><span class="num">1</span><b>Every price tag counts</b><span>Customers choose between price tags, not piles of stock, so each unit gets its own tag.</span></a>
+<a href="#depth"><span class="num">2</span><b>Stock has a sweet spot</b><span>More stock wins more customers but ties up cash; a formula finds the balance.</span></a>
+<a href="#planners"><span class="num">3</span><b>Three ways to set prices</b><span>Use published customer data when it exists, wait for the best buyers when supply is short, learn otherwise.</span></a>
+<a href="#buying"><span class="num">4</span><b>Never overpay for parts</b><span>Bid just enough to win, never more than a part is worth.</span></a>
+<a href="#end"><span class="num">5</span><b>An ending nobody announces</b><span>Plan for a game that lasts as long again as it has so far.</span></a>
+</div>
+</div></section>
+
+<section class="band alt" id="game"><div class="wrap">
+<h2>The game in one minute</h2>
+<p class="plain">Several teams' agents share one market. Every turn has the same three steps, and every team decides at once, without seeing what the others are doing.</p>
+<div class="steps">
+<div class="step"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="12" width="38" height="26" rx="3"/><path d="M5 14l19 14 19-14"/></svg><b>1 · Buy parts at auction</b><p>Suppliers sell chips, displays, batteries and casings in lots with a minimum price. Each team sends sealed bids; the highest bids win, and each winner pays exactly what it bid.</p></div>
+<div class="step"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 41V22l10 6v-6l10 6v-6l10 6V8h8v33z"/><path d="M5 41h38"/></svg><b>2 · Build products</b><p>Parts become devices by recipe: a laptop takes 2 chips, a display, a battery and a casing. Some markets limit how many devices a team can build per turn.</p></div>
+<div class="step"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 9h17l17 17-15 15L7 24z"/><circle cx="15" cy="17" r="3"/></svg><b>3 · Sell to customers</b><p>Customers arrive. Each wants one kind of device and has a top price for it. Among the tags for that device they can afford, they pick one, preferring cheaper tags.</p></div>
+</div>
+<div class="rules" style="margin-top:24px">
+<div class="rule"><b>How you win</b>Only the cash at the last turn counts. Devices left unsold are worth nothing.</div>
+<div class="rule"><b>The catch</b>Nobody is told how many turns the game lasts. Games ran from 40 to 540 turns.</div>
+<div class="rule"><b>The deadline</b>Each decision must be made in 100 milliseconds, or the turn is lost.</div>
+</div>
+<div class="two" style="margin-top:6px">
+<div>
+<div class="hood"><p class="h">Under the hood</p><ul>
+<li><b>Auction:</b> sealed, pay-your-bid. Each lot has a reserve price, the minimum a bid must reach, and is filled highest bid first.</li>
+<li><b>Customer choice:</b> a customer's group decides which device it wants; its top price is drawn at random from the group's range for that device. Among the listings for that device priced at or below it, the customer picks listing <i>i</i> with probability proportional to <code>exp(−β·price<sub>i</sub>)</code>. In the official market β = 0.01 and 25 ± 8 customers arrive per turn in three groups with different tastes and budgets.</li>
+<li><b>Score:</b> each match ranks teams by final cash; a team's score is its average place across matches.</li>
+<li><b>What the agent sees:</b> its own cash, stock and trades, the lots on auction, and every rival's cash and stock. Not the length of the game, not customers' budgets, not rivals' prices or code. A late or failing decision is replaced by an empty one: no bids, no builds, no sales.</li>
+</ul></div>
+</div>
+<div style="margin-top:18px">
+<h3>Words used on this page</h3>
+<dl class="gloss">
+<dt>Listing</dt><dd>One price tag on the shelf. It can cover one unit or many.</dd>
+<dt>Reserve price</dt><dd>The lowest bid a supplier accepts for a lot of parts.</dd>
+<dt>Markup</dt><dd>How far above the reserve price the agent bids, as a percentage.</dd>
+<dt>Production cap</dt><dd>The most devices a team may build in one turn.</dd>
+<dt>Margin</dt><dd>Sale price minus what the parts cost.</dd>
+<dt>Horizon</dt><dd>The turn at which the agent expects the game to end.</dd>
+<dt>Planner</dt><dd>One of the agent's three pricing strategies.</dd>
+</dl>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="turn"><div class="wrap">
+<h2>What the agent does every turn</h2>
+<p class="plain">Think of a shop owner's morning routine. Look at the books and the market. Decide prices and how much to keep in stock. Then order parts, assemble, and put the price tags out. The market then settles everything in a fixed order, and the next morning the results are in the books. Select a planner to see the path it takes.</p>
+<figure style="margin-top:14px">
+<div class="fig" id="flow" style="height:400px"><svg id="flowsvg" style="height:100%" role="img" aria-label="One turn: the observation goes to one of three planners, whose prices and stock targets become bids, builds and listings, settled by the market as auction, production, then sales."></svg></div>
+</figure>
+<div class="hood"><p class="h">Under the hood</p><ul>
+<li><b>Interface:</b> the simulator calls <code>decide(observation)</code> once per turn. The agent returns three lists: bids for parts, assembly orders, and sale listings.</li>
+<li><b>Structure:</b> one planner sets prices and stock targets; shared modules turn them into bids (<code>bidding.py</code>), demand estimates (<code>demand.py</code>) and listings (<code>listing.py</code>).</li>
+<li><b>Footprint:</b> six Python files, about 3,300 lines, standard library and numpy only. Every behaviour has a named setting in <code>DEFAULT_PARAMS</code>.</li>
+</ul></div>
+</div></section>
+
+<section class="band alt" id="listings"><div class="wrap two">
+<div>
+<h2>Every price tag counts</h2>
+<p class="plain">Customers don't see how many units are behind a price tag; they see tags. Ten tags at the same price get ten times the attention of one tag, even if that one tag covers ten units.</p>
+<p class="plain">So the agent gives <b>every unit its own tag</b>. Drag the slider to split the same 10 units into more tags and watch the share of customers change.</p>
+<div class="ctl" style="margin-top:14px"><label for="sN">The agent's 10 units, split into <output id="oN"></output></label><input id="sN" type="range" min="1" max="10" step="1" value="1"></div>
+<p class="big" id="shareBig" aria-live="polite"></p>
+<p style="color:var(--muted);font-size:14px;margin:0">of the customers choosing between the two sellers</p>
+
+</div>
+<div>
+<figure>
+<div class="fig" id="sharefig"><svg id="sharesvg" role="img" aria-label="Rival listings and the agent's listings as tiles, with the share of customers each seller gets."></svg></div>
+<figcaption>Both sellers price every tag the same. The rival shows 10 tags of one unit each.</figcaption>
+</figure>
+<div class="hood"><p class="h">Under the hood</p><ul>
+<li><b>Why it works:</b> the choice weight is per listing, <code>exp(−β·price)</code>, whatever its quantity. At equal prices, <i>n</i> of our listings against <i>R</i> of a rival's win a share <i>n</i>/(<i>n</i>+<i>R</i>).</li>
+<li><b>Scale:</b> up to 8,000 listings per good and 40,000 per turn.</li>
+<li><b>Speed:</b> a thousand identical one-unit listings are one object repeated, not a thousand objects.</li>
+<li><b>Evidence:</b> on a local copy of the 120-turn practice market, switching to deep stock listed unit by unit raised the agent's final cash from about 25k to 73k (average over 30 seeds).</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="band" id="depth"><div class="wrap two">
+<div>
+<h2>How much stock to hold</h2>
+<p class="plain">If tags win customers, why not stock thousands of units? Because every unit costs money now, and anything unsold at the end is lost. Past a certain point, extra stock adds less share than it costs.</p>
+<p class="plain">The agent computes that <b>sweet spot</b> for each product. Move the sliders: more customers, more turns left or a bigger margin justify more stock; more rival stock means the agent needs more to keep up, until it no longer pays.</p>
+<div class="ctl"><label for="sD">Customers per turn, D <output id="oD"></output></label><input id="sD" type="range" min="2" max="100" step="1" value="10"></div>
+<div class="ctl"><label for="sR">Rival listings, R <output id="oR"></output></label><input id="sR" type="range" min="10" max="3000" step="10" value="300"></div>
+<div class="ctl"><label for="sH">Turns left, H <output id="oH"></output></label><input id="sH" type="range" min="5" max="300" step="5" value="100"></div>
+<div class="ctl"><label for="sM">Margin over the cost of a unit, m/c <output id="oM"></output></label><input id="sM" type="range" min="0.5" max="15" step="0.5" value="4"></div>
+</div>
+<div>
+<figure>
+<div class="fig" id="depthfig"><svg id="depthsvg" role="img" aria-label="Profit over the turns left against the number of listings held; it rises, peaks at the best number and falls as stock costs more than the share it adds."></svg><div class="tip"></div></div>
+<figcaption id="depthcap"></figcaption>
+</figure>
+<div class="hood"><p class="h">Under the hood</p>
+<p class="formula" style="margin:2px 0 8px">n* = √(D·R·H·m / (h·c)) − R</p><ul>
+<li><b>Where it comes from:</b> <i>n</i> listings earn about H·D·m·n/(n+R) over the turns left and cost h·c·n. Setting the derivative to zero gives n*, the best response in a contest for share.</li>
+<li><b>Hurdle h = 1.3:</b> stock must return 30&nbsp;% more than it costs. If the plan doesn't fit the cash, h is raised until it does (at most 90&nbsp;% of cash per turn in the known market).</li>
+<li><b>Safety stock:</b> in the known market, never fewer than one turn's expected sales plus 1.3 standard deviations.</li>
+<li><b>Other markets:</b> the same formula applies while less than half the shelf sells per turn. R counts only rival stock that is actually selling (it fell in the last 8 turns), and deep stock starts at turn 30, or earlier once sales have paid back the spending.</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="band alt" id="planners"><div class="wrap">
+<h2>Three ways to set prices</h2>
+<div class="two" style="align-items:center">
+<div>
+<p class="plain">No single pricing method fits every market. So the agent carries three, and each turn it picks one by asking two questions about what it sees. It never looks at the scenario's name.</p>
+<div class="hood"><p class="h">Under the hood</p><ul>
+<li><b>Question 1:</b> on turn 1, do the goods, recipes and the reserve prices of the first lots match the published official market exactly, with at most 30 teams? If later sales could not have come from the published customers, the answer becomes no for good.</li>
+<li><b>Question 2:</b> did production stop below what the parts allowed (a cap), is that cap 40 devices per turn or fewer, and is rival stock not piling up?</li>
+</ul></div>
+</div>
+<figure><div class="fig" id="treefig"><svg id="treesvg" role="img" aria-label="Decision: if the official default market is recognised on turn 1, the known-market engine runs; otherwise, if a small production cap binds, the capacity ladder runs; otherwise the general rules run."></svg></div><figcaption>Select a planner to highlight it here and in the turn diagram.</figcaption></figure>
+</div>
+
+<div class="sub" id="known"><div class="two">
+<div>
+<span class="tag">Planner 1</span>
+<h3>Known market: use the published customers</h3>
+<p class="plain">The official practice market comes with its customer data published: how many arrive, what they like and what they can pay. When the agent recognises this market, it doesn't need to guess the customers. It only has to estimate how strong the competition is, and it does that from its own sales.</p>
+<p class="plain">The chart shows why prices end up where they do. Laptop buyers come in two groups: a mid-range group paying 450 to 750 and a premium group paying 800 to 1,400. Profit peaks exactly where the premium group's range begins.</p>
+
+</div>
+<figure>
+<div class="legend" aria-hidden="true"><span><i class="line" style="border-color:var(--s1)"></i>Expected profit per turn</span><span><i style="background:var(--s2);opacity:.25"></i>Price range a customer group will pay</span></div>
+<div class="fig" id="lapfig"><svg id="lapsvg" role="img" aria-label="Laptop profit per turn against price, from the published customer data: it rises to about 1,820 at a price of 800, where the premium group's range begins, then falls."></svg><div class="tip"></div></div>
+<figcaption>Laptops in the official market, computed from the published customer data: 25 customers per turn, parts at their base prices (71), no rivals. With rivals the agent also weighs its share. Hover for values.</figcaption>
+</figure>
+</div>
+<div class="hood wide"><p class="h">Under the hood</p><ul>
+<li><b>Customers:</b> 25 + 8·sin(t/5) per turn, three groups with published preferences and price ranges.</li>
+<li><b>Rivals:</b> one weight per product, fitted so that the modelled sales match the agent's own sales over the last 16 turns (each older turn counts 0.85× as much).</li>
+<li><b>Price:</b> the best (price − unit value) × expected sales on a grid of prices 4&nbsp;% apart, plus every group's range limits.</li>
+<li><b>Near the end:</b> a unit already in stock is worth only what it can still earn, so the shelf is sold down rather than left over.</li>
+</ul><p class="code">Code: <code>expert.py</code></p></div>
+</div>
+
+<div class="sub" id="ladder"><div class="two">
+<div>
+<span class="tag">Planner 2</span>
+<h3>Capacity ladder: wait for the best buyers</h3>
+<p class="plain">When every team can build only a few devices per turn, the market is short of goods and almost everything sells eventually. Selling cheap then just gives money away. Instead the agent puts its units on a <b>staircase of prices</b> and lets customers who pay more take the higher steps.</p>
+<p class="plain">After a turn that empties the shelf, the whole staircase moves up; after a turn with no sales, it moves down a little. Try it with the buttons.</p>
+
+</div>
+<figure>
+<div class="btns"><button class="b" type="button" id="ldUp">A turn that sold out</button><button class="b" type="button" id="ldDown">A turn with no sales</button><button class="b" type="button" id="ldReset">Reset</button></div>
+<div class="fig" id="ladfig2"><svg id="ladsvg2" role="img" aria-label="Ten price steps 2&nbsp;% apart with units on each; buttons move the whole staircase up after a sell-out and down after a turn without sales."></svg><div class="tip"></div></div>
+<figcaption id="ladcap">Illustration with a starting price of 1,000.</figcaption>
+</figure>
+</div>
+<div class="hood wide"><p class="h">Under the hood</p><ul>
+<li><b>Steps:</b> 10 prices 2&nbsp;% apart, several units per step.</li>
+<li><b>Moves:</b> +28&nbsp;% after a complete sell-out, −5&nbsp;% after a turn without sales. In between, prices are steered so that about 1/45 of the shelf sells per turn (1/5 when the game's length is unknown).</li>
+<li><b>Capacity:</b> each build slot goes to the product whose units actually sell for the most over cost, until its shelf reaches its target. A product that never sold gets single test units, at most two on the shelf at once, starting at 4× cost.</li>
+<li><b>Near a known end:</b> the shelf shrinks to fit the turns left, and the staircase flattens in the last 12 turns.</li>
+</ul><p class="code">Code: <code>agent.py</code>, <code>_plan_capped</code></p></div>
+</div>
+
+<div class="sub" id="learn"><div class="two">
+<div>
+<span class="tag">Planner 3</span>
+<h3>General rules: learn the customers while selling</h3>
+<p class="plain">In an unfamiliar market the agent starts from a cautious guess and treats every turn as an experiment: “at this price, this many customers bought.” From those results it keeps a curve of <b>customers against price</b>, together with how unsure it still is, and charges the price that pays best on that curve.</p>
+<p class="plain">To keep learning, it sometimes tries a price from the uncertain range. When most of the shelf sells, it raises the price step by step and puts a few units on a <b>premium shelf</b> at higher prices. When the shelf is deep, it <b>tests nearby prices side by side</b> with small groups of tags, and moves to one only when it clearly earns more.</p>
+
+</div>
+<figure>
+<div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>Turns observed</span><span><i class="line" style="border-color:var(--s1)"></i>The agent's current estimate</span><span><i style="background:var(--s1);opacity:.2"></i>How unsure it is</span></div>
+<div class="fig" id="learnfig"><svg id="learnsvg" role="img" aria-label="Illustration: dots of sales observed at different prices, a fitted curve of buyers against price with an uncertainty band, and the price the agent charges next."></svg><div class="tip"></div></div>
+<figcaption>Illustration with made-up data: a product that costs 100 to build. Hover a dot.</figcaption>
+</figure>
+</div>
+<div class="hood wide"><p class="h">Under the hood</p><ul>
+<li><b>Model:</b> buyers per turn ~ Poisson with mean <code>exp(α + γ·ln n − β·p/s)</code>, where <i>p</i> is the price, <i>n</i> the number of listings and <i>s</i> the unit cost. A Gaussian prior on the three parameters is fitted by damped Fisher scoring, with each older turn weighted 0.8×.</li>
+<li><b>Price:</b> cost + s/β, the best price for this curve. Exploring draws β from its uncertainty (Thompson sampling), less often as data builds up. A turn that sold out counts as half as many sales again plus one, since more customers would have bought.</li>
+<li><b>Tracker:</b> if 80&nbsp;% or more of the shelf sells, the price rises 10&nbsp;% (35&nbsp;% after a full sell-out); if under 50&nbsp;% sells, it falls 10&nbsp;%. While half or more of the shelf sells per turn, up to half the units go on a premium shelf at 1.5×, 2.25× and 3.4× the price.</li>
+<li><b>Side-by-side tests:</b> on a deep shelf, small groups of listings sit on a grid 10&nbsp;% apart, one step below and up to 8 above the main price. The main price moves to the step that earns most per listing, and only when it wins by more than one standard error.</li>
+</ul><p class="code">Code: <code>demand.py</code>, <code>agent.py</code>, <code>_plan_generic</code></p></div>
+</div>
+</div></section>
+
+<section class="band" id="buying"><div class="wrap">
+<h2>Buying parts without overpaying</h2>
+<p class="plain">Parts are sold in a sealed auction where you pay what you bid. Bid too low and you get no parts, so no devices to sell. Bid too high and you overpay on every unit. The agent bids <b>just enough to win, learning from the last auction</b>, and never more than the part is worth to it.</p>
+<div class="pair">
+<figure>
+<div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>Bid</span><span><i style="border:1.5px dashed var(--s1);background:transparent"></i>What that use is worth</span></div>
+<div class="fig" id="ladfig"><svg id="ladsvg" role="img" aria-label="Six planned uses of a part, most valuable first. Each bids the quote or its value, whichever is lower; a use worth less than the reserve gets no bid."></svg><div class="tip"></div></div>
+<figcaption><b>One bid per planned use.</b> Chips for laptops are worth more than chips for cheaper devices, so each use bids separately and stops at its own value. Illustration; hover a use.</figcaption>
+</figure>
+<figure>
+<div class="legend" aria-hidden="true"><span><i class="line" style="border-color:var(--s1)"></i>Markup</span><span>● won all</span><span>◐ won part</span><span>○ won nothing</span></div>
+<div class="fig" id="mufig"><svg id="musvg" role="img" aria-label="Markup over the reserve across 16 turns: it falls after each turn where everything was won and jumps after a turn where nothing was won."></svg><div class="tip"></div></div>
+<figcaption><b>The markup learns.</b> Winning everything means the bid was probably higher than needed, so it falls; losing means it was too low, so it jumps. Illustration of the real rules; hover a turn.</figcaption>
+</figure>
+</div>
+<div class="hood"><p class="h">Under the hood</p><ul>
+<li><b>Markup per part:</b> won everything → × 0.6; won part → up by 0.12 × (0.5 + shortfall); won nothing → × 1.6 + 0.3. It never drops below a level that lost in the last 2 turns, plus 5 points.</li>
+<li><b>Value cap:</b> reserve + κ × the device's margin per unit of that part. κ starts at 0.2 and grows with how short of the part the agent was left, up to 0.9.</li>
+<li><b>Scarce parts:</b> a part at least 30&nbsp;% short for 12 turns in a row may be bid up to 85&nbsp;% of a finished device's value (net of its other parts), creeping to 97&nbsp;% while still outbid. An untried device gets two test kits so its price can be learned at all.</li>
+<li><b>Surplus:</b> when a part's reserve falls to 90&nbsp;% of its peak and the agent hasn't bid for 2 turns, the markup resets to 5&nbsp;%.</li>
+<li><b>Budget:</b> spending per turn is capped at 70&nbsp;% of cash (95&nbsp;% in the known market).</li>
+</ul><p class="code">Code: <code>bidding.py</code>, <code>agent.py</code></p></div>
+</div></section>
+
+<section class="band alt" id="end"><div class="wrap"><div class="two">
+<div>
+<h2>Planning for an ending nobody announces</h2>
+<p class="plain">Nobody tells the agent when the game ends. Ending with a full warehouse wastes money; emptying the shelves too early loses sales to rivals who kept stocking.</p>
+<p class="plain">The agent's rule of thumb: <b>a game will probably last as long again as it has so far.</b> After 50 turns it expects about 50 more. In the official practice market it also knows the lengths used before (40, 120 and 240 turns), so it plans for the next of those and clears stock for 40 only in the last 6 turns.</p>
+
+</div>
+<figure>
+<div class="legend" aria-hidden="true"><span><i class="line" style="border-color:var(--s1)"></i>Official practice market</span><span><i class="dash" style="border-color:var(--muted)"></i>Any other market</span></div>
+<div class="fig" id="endfig"><svg id="endsvg" role="img" aria-label="The turn the agent plans to end at, against turns played. Any other market: about twice the turns played. Practice market: capped at 120, 240 and 480, with a dip to 40 in turns 35 to 40."></svg><div class="tip"></div></div>
+<figcaption>The turn at which the agent expects the game to end, as the game goes on. Computed from the agent's rules; hover for values.</figcaption>
+</figure>
+</div>
+<div class="hood wide"><p class="h">Under the hood</p><ul>
+<li><b>Default guess:</b> turns left = turns played, at least 20; when the length is unknown, the end is also treated as a 1-in-30 risk each turn.</li>
+<li><b>Rich means long:</b> once cash has doubled and products sell, the agent plans for up to 100 more turns, stocking only from cash above 1.5× the start.</li>
+<li><b>Hold late:</b> in games known to last 200+ turns, stock is sized for at least 150 turns left until the final 50, so the shelf doesn't shrink while rivals keep theirs.</li>
+<li><b>The four leaderboard scenarios:</b> their lengths and a few settings are looked up by exact starting cash (12k, 420k, 40k, 1.8M). Any other starting cash plays the general rules.</li>
+</ul></div>
+</div></section>
+
+<section class="band" id="speed"><div class="wrap"><div class="two">
+<div>
+<h2>Never too slow, never crashing</h2>
+<p class="plain">A decision that takes longer than 100 milliseconds is thrown away, and the agent loses the whole turn. With thousands of price tags per turn, speed had to be designed in from the start. The agent decides in a few milliseconds and has a safety net for everything else.</p>
+
+</div>
+<figure>
+<div class="fig" id="speedfig"><svg id="speedsvg" role="img" aria-label="Decision times against the 100&nbsp;ms limit: 10&nbsp;ms typical and 16&nbsp;ms slowest on the default market, 32&nbsp;ms slowest across the four leaderboard scenarios with four matches at once."></svg><div class="tip"></div></div>
+<figcaption>Measured on a laptop with the validation script and the local tournament tool. Hover a bar.</figcaption>
+</figure>
+</div>
+<div class="hood wide"><p class="h">Under the hood</p><ul>
+<li><b>Memory clean-up held:</b> Python's automatic garbage collection is paused during <code>decide()</code>. On exit, <code>gc.freeze()</code> and <code>gc.unfreeze()</code> move the turn's objects to the oldest generation in constant time, so a clean-up never lands inside a decision.</li>
+<li><b>Time guard:</b> after a turn slower than 35&nbsp;ms, the agent halves its number of listings (never below 12); fast turns let it grow back by 25&nbsp;%.</li>
+<li><b>Safe fallback:</b> any internal error returns a safe decision: list the current stock, place no bids.</li>
+<li><b>Checked like the portal:</b> <code>tools/validate.py</code> runs the portal's file and timing checks before every upload.</li>
+</ul></div>
+</div></section>
+
+<section class="band alt" id="results"><div class="wrap">
+<h2>Results</h2>
+<p class="plain">The public leaderboard ran every team's latest agent in four scenarios, with 9 teams and 3 baseline bots in each match. At the deadline the agent was <b>2nd of 9</b>: 1st in two scenarios, 2nd and 3rd in the other two.</p>
+<table class="res" style="margin-top:12px">
+<thead><tr><th>Scenario</th><th class="n">Turns</th><th class="n">Starting cash</th><th class="n">Final cash</th><th class="n">Growth</th><th>Place</th></tr></thead>
+<tbody>
+<tr><td>default</td><td class="n" data-l="Turns">120</td><td class="n" data-l="Starting cash">12,000</td><td class="n" data-l="Final cash">75,207</td><td class="n" data-l="Growth">6.3×</td><td data-l="Place"><span><b>1st</b> <span class="other">(2nd place: 29,339)</span></span></td></tr>
+<tr><td>gauntlet</td><td class="n" data-l="Turns">300</td><td class="n" data-l="Starting cash">420,000</td><td class="n" data-l="Final cash">8,018,409</td><td class="n" data-l="Growth">19.1×</td><td data-l="Place"><span>2nd <span class="other">(1st place: 9,329,015)</span></span></td></tr>
+<tr><td>portfolio_discovery</td><td class="n" data-l="Turns">300</td><td class="n" data-l="Starting cash">40,000</td><td class="n" data-l="Final cash">3,249,896</td><td class="n" data-l="Growth">81.2×</td><td data-l="Place"><span><b>1st</b> <span class="other">(2nd place: 3,183,006)</span></span></td></tr>
+<tr><td>seasonal_bottleneck</td><td class="n" data-l="Turns">300</td><td class="n" data-l="Starting cash">1,800,000</td><td class="n" data-l="Final cash">11,445,840</td><td class="n" data-l="Growth">6.4×</td><td data-l="Place"><span>3rd <span class="other">(1st place: 15,184,154)</span></span></td></tr>
+</tbody></table>
+<div class="glance" style="margin-top:22px">
+<a href="#listings" style="border-top-color:var(--s1)"><b>What made the difference</b><span>Reading the customers' choice rule closely: price tags, not units, made stock depth the strongest lever in the game.</span></a>
+<a href="#planners" style="border-top-color:var(--s1)"><b>Use what you know, learn what you don't</b><span>Published data where it exists, a learned demand curve everywhere else, and a price staircase when goods are scarce.</span></a>
+<a href="#end" style="border-top-color:var(--s1)"><b>Hold stock late</b><span>On the leaderboard, both versions that cleared stock before the end lost 25–29&nbsp;% of their final cash in the gauntlet.</span></a>
+</div>
+<p style="color:var(--muted);font-size:14px;margin-top:16px">The organisers' final evaluation on private scenarios is separate from the public leaderboard.</p>
+</div></section>
+</main>
+
+<footer><div class="wrap">Simulator by <a href="https://github.com/AIRIC-Polimi/pmds-pricing-hackathon">AIRIC-Polimi</a>. Code, scenarios and tools: <a href="https://github.com/Digioref/AIRIC_Hackaton_Dynamic_Pricing">github.com/Digioref/AIRIC_Hackaton_Dynamic_Pricing</a></div></footer>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const fmt = x => Math.round(x).toLocaleString("en-US");
+const hbar = (x, y, w, h, r) => { r = Math.max(0, Math.min(r, w, h / 2)); return `M${x} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x}Z`; };
+const vbar = (x, y, w, h, r) => { r = Math.max(0, Math.min(r, h, w / 2)); return `M${x} ${y + h}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h}Z`; };
+function niceStep(span, n) { const raw = span / (n || 5), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+function wrapText(t, max) { const out = []; let line = ""; for (const w of t.split(" ")) { if ((line + " " + w).trim().length > max && line) { out.push(line); line = w; } else line = (line + " " + w).trim(); } if (line) out.push(line); return out; }
+function showTip(fig, html, x, y) {
+  const tip = fig.querySelector(".tip"); tip.innerHTML = html; tip.style.display = "block";
+  const W = fig.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = Math.max(0, Math.min(x + 14, W - tw - 2)) + "px";
+  tip.style.top = Math.max(0, y - th - 10) + "px";
+}
+function hideTip(fig) { const t = fig.querySelector(".tip"); if (t) t.style.display = "none"; }
+function watch(el, fn) { new ResizeObserver(fn).observe(el); }
+function size(svg, W, H) { svg.setAttribute("height", H); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); }
+function crosshair(svg, T, H, B) { return `<line class="xh base" style="display:none" y1="${T}" y2="${H - B}"/><circle class="xd dot" r="4" style="display:none"/>`; }
+function moveCross(svg, cx, cy) { const l = svg.querySelector(".xh"), d = svg.querySelector(".xd"); if (!l) return; l.setAttribute("x1", cx); l.setAttribute("x2", cx); l.style.display = ""; d.setAttribute("cx", cx); d.setAttribute("cy", cy); d.style.display = ""; }
+function hideCross(svg) { svg.querySelectorAll(".xh,.xd").forEach(e => e.style.display = "none"); }
+
+// ---------------- results
+const RESULTS = [
+  {s: "default", place: "1st", us: 75207.47, other: 29339.14, start: 12000},
+  {s: "gauntlet", place: "2nd", us: 8018408.71, other: 9329015.24, start: 420000},
+  {s: "portfolio_discovery", place: "1st", us: 3249896.35, other: 3183006.41, start: 40000},
+  {s: "seasonal_bottleneck", place: "3rd", us: 11445840.20, other: 15184154.23, start: 1800000},
+];
+const resfig = document.getElementById("resfig"), ressvg = document.getElementById("ressvg");
+function drawResults() {
+  const W = resfig.clientWidth; if (!W) return;
+  const R = 40, bh = 14, gap = 2, head = 22, groupH = head + 2 * bh + gap + 18, top = 4, H = top + RESULTS.length * groupH + 24;
+  size(ressvg, W, H);
+  const x = v => (W - R) * v / 100;
+  let s = "";
+  for (const v of [0, 25, 50, 75, 100]) s += `<line class="axis" x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${H - 22}"/><text class="tick" x="${x(v)}" y="${H - 6}" text-anchor="${v === 0 ? "start" : v === 100 ? "end" : "middle"}">${v}${v === 100 ? " %" : ""}</text>`;
+  RESULTS.forEach((r, i) => {
+    const top0 = Math.max(r.us, r.other), y0 = top + i * groupH;
+    s += `<text class="name" x="0" y="${y0 + 15}">${esc(r.s)} <tspan class="tick" style="font-weight:400">· the agent ${r.place}</tspan></text>`;
+    [[r.us, "s1f"], [r.other, "s2f"]].forEach(([cash, cls], j) => {
+      const v = 100 * cash / top0, yy = y0 + head + j * (bh + gap);
+      s += `<path class="${cls}" d="${hbar(0, yy, Math.max(2, x(v)), bh, 4)}"/><text class="val" x="${x(v) + 6}" y="${yy + bh - 2}">${Math.round(v)}</text>`;
+      s += `<rect data-i="${i}" data-j="${j}" x="0" y="${yy - 1}" width="${W}" height="${bh + 2}" fill="transparent"/>`;
+    });
+  });
+  ressvg.innerHTML = s;
+}
+ressvg.addEventListener("pointermove", e => {
+  const t = e.target.closest("[data-i]"); if (!t) { hideTip(resfig); return; }
+  const r = RESULTS[+t.dataset.i], j = +t.dataset.j, cash = j ? r.other : r.us, b = ressvg.getBoundingClientRect();
+  showTip(resfig, `<b>${esc(r.s)}</b><br>${j ? "Best other team" : "The agent"}: ${fmt(cash)}<br>${(cash / r.start).toFixed(1)}× the starting ${fmt(r.start)}`, e.clientX - b.left, e.clientY - b.top);
+});
+ressvg.addEventListener("pointerleave", () => hideTip(resfig));
+watch(resfig, drawResults);
+
+// ---------------- a turn (flow) and the planner tree
+const PLANNERS = [
+  {t: "Known market", tn: "Known market", s: "official practice market", sn: "practice mkt"},
+  {t: "Capacity ladder", tn: "Cap ladder", s: "small production cap", sn: "small cap"},
+  {t: "General rules", tn: "General", s: "every other market", sn: "the rest"},
+];
+let chosen = 2;
+const flow = document.getElementById("flow"), fsvg = document.getElementById("flowsvg");
+function box(x, y, w, h, title, sub, cls, extra) {
+  const lines = [].concat(sub || []), top = y + h / 2 - (lines.length * 16) / 2 + 4;
+  let out = `<g class="node ${cls || ""}" ${extra || ""}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/><text class="t" x="${x + w / 2}" y="${top}" text-anchor="middle">${esc(title)}</text>`;
+  lines.forEach((l, i) => { out += `<text class="s" x="${x + w / 2}" y="${top + 18 + i * 16}" text-anchor="middle">${esc(l)}</text>`; });
+  return out + "</g>";
+}
+const arrow = (d, on) => `<path class="wire${on ? " on" : ""}" d="${d}" marker-end="url(#ah${on ? "on" : ""})"/>`;
+const MARKERS = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="ahon" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--teal)"/></marker></defs>`;
+const pickAttr = (p, i) => `data-i="${i}" tabindex="0" role="button" aria-pressed="${i === chosen}" aria-label="${esc(p.t)} planner"`;
+function drawFlow() {
+  const W = flow.clientWidth; if (!W) return;
+  const wide = W >= 660;
+  flow.style.height = (wide ? 400 : 500) + "px";
+  const H = flow.clientHeight;
+  let s = MARKERS;
+  const parts = [["Bids for parts", "value-capped", "Bids"], ["Builds", "best margin first", "Builds"], ["Price tags", "one per unit", "Price tags"]];
+  const phases = [["1 · Auction", "pay what you bid", "Auction"], ["2 · Production", "recipes, cap", "Production"], ["3 · Sales", "customers pick tags", "Sales"]];
+  if (wide) {
+    const m = 10, u = (W - 2 * m) / 760;
+    const xs = [m, m + 190 * u, m + 420 * u, m + 600 * u], ws = [140 * u, 170 * u, 140 * u, 150 * u];
+    const bh = 66, top = 22, gap = (H - 64 - top - 3 * bh) / 2, ys = [0, 1, 2].map(i => top + i * (bh + gap));
+    const busX = xs[1] + ws[1] + (xs[2] - xs[1] - ws[1]) / 2, oy = ys[0], oh = ys[2] + bh - ys[0];
+    PLANNERS.forEach((p, i) => { const on = i === chosen; s += arrow(`M${xs[0] + ws[0]} ${ys[i] + bh / 2}H${xs[1] - 2}`, on); s += `<path class="wire${on ? " on" : ""}" d="M${xs[1] + ws[1]} ${ys[i] + bh / 2}H${busX}"/>`; });
+    s += `<path class="wire on" d="M${busX} ${ys[0] + bh / 2}V${ys[2] + bh / 2}"/>`;
+    parts.forEach((p, i) => { s += arrow(`M${busX} ${ys[i] + bh / 2}H${xs[2] - 2}`, true); s += arrow(`M${xs[2] + ws[2]} ${ys[i] + bh / 2}H${xs[3] - 2}`, false); });
+    s += `<text class="lab" x="${busX}" y="${ys[0] - 8}" text-anchor="middle">prices, stock targets</text>`;
+    for (let i = 0; i < 2; i++) s += arrow(`M${xs[3] + ws[3] / 2} ${ys[i] + bh}V${ys[i + 1] - 2}`, false);
+    const ry = H - 22;
+    s += arrow(`M${xs[3] + ws[3] / 2} ${ys[2] + bh}V${ry}H${xs[0] + ws[0] / 2}V${oy + oh + 2}`, false);
+    s += `<text class="lab" x="${(xs[0] + xs[3] + ws[3]) / 2}" y="${ry - 7}" text-anchor="middle">trades and cash settle; next turn</text>`;
+    s += box(xs[0], oy, ws[0], oh, "What it sees", ["own cash, stock", "and trades", "parts on auction", "rivals' cash", "and stock"]);
+    PLANNERS.forEach((p, i) => { s += box(xs[1], ys[i], ws[1], bh, p.t, [p.s], "pick" + (i === chosen ? " on" : ""), pickAttr(p, i)); });
+    parts.forEach((p, i) => { s += box(xs[2], ys[i], ws[2], bh, p[0], [p[1]]); });
+    phases.forEach((p, i) => { s += box(xs[3], ys[i], ws[3], bh, p[0], [p[1]]); });
+    s += `<text class="lab" x="${xs[3] + ws[3] / 2}" y="${ys[0] - 8}" text-anchor="middle">the market</text>`;
+  } else {
+    const m = 14, g = 8, bw = (W - 2 * m - 2 * g) / 3, bx = [0, 1, 2].map(i => m + i * (bw + g));
+    const rows = [14, 120, 254, 374], bh = 62, busY = rows[2] - 34;
+    s += box(m, rows[0], W - 2 * m, 66, "What it sees", ["cash, stock, trades, auction, rivals"]);
+    PLANNERS.forEach((p, i) => { const on = i === chosen, cx = bx[i] + bw / 2; s += arrow(`M${cx} ${rows[0] + 66}V${rows[1] - 2}`, on); s += `<path class="wire${on ? " on" : ""}" d="M${cx} ${rows[1] + bh}V${busY}"/>`; });
+    s += `<path class="wire on" d="M${bx[0] + bw / 2} ${busY}H${bx[2] + bw / 2}"/>`;
+    parts.forEach((p, i) => { s += arrow(`M${bx[i] + bw / 2} ${busY}V${rows[2] - 2}`, true); s += arrow(`M${bx[i] + bw / 2} ${rows[2] + bh}V${rows[3] - 2}`, false); });
+    s += `<text class="lab" x="${W / 2}" y="${busY - 7}" text-anchor="middle">prices, stock targets</text>`;
+    for (let i = 0; i < 2; i++) s += arrow(`M${bx[i] + bw} ${rows[3] + bh / 2}H${bx[i + 1] - 2}`, false);
+    const ry = rows[3] + bh + 30;
+    s += arrow(`M${bx[2] + bw / 2} ${rows[3] + bh}V${ry}H${m - 6}V${rows[0] + 33}H${m - 2}`, false);
+    s += `<text class="lab" x="${W / 2}" y="${ry + 20}" text-anchor="middle">trades settle; next turn</text>`;
+    PLANNERS.forEach((p, i) => { s += box(bx[i], rows[1], bw, bh, p.tn, [p.sn], "pick" + (i === chosen ? " on" : ""), pickAttr(p, i)); });
+    parts.forEach((p, i) => { s += box(bx[i], rows[2], bw, bh, p[2], []); });
+    phases.forEach((p, i) => { s += box(bx[i], rows[3], bw, bh, p[2], []); });
+  }
+  fsvg.innerHTML = s;
+  drawTree();
+}
+const treefig = document.getElementById("treefig"), treesvg = document.getElementById("treesvg");
+function drawTree() {
+  const W = treefig.clientWidth; if (!W) return;
+  const narrow = W < 460, g = narrow ? 38 : 56, qw = (W - g) * 0.5, lw = W - g - qw, bh = narrow ? 70 : 62, vg = 34, H = 3 * bh + 2 * vg + 4;
+  size(treesvg, W, H);
+  const ys = [2, 2 + bh + vg, 2 + 2 * (bh + vg)], lx = qw + g, chars = Math.max(14, Math.floor(qw / 7.6));
+  let s = MARKERS;
+  ["Is this the official practice market?", "Is production capped at a few units?"].forEach((q, i) => {
+    const lines = wrapText(q, chars);
+    s += `<g class="node q"><rect x="1" y="${ys[i]}" width="${qw - 2}" height="${bh}" rx="3"/>`;
+    lines.forEach((l, k) => { s += `<text class="t" x="${qw / 2}" y="${ys[i] + bh / 2 - (lines.length - 1) * 9 + 5 + k * 18}" text-anchor="middle" style="font-weight:500">${esc(l)}</text>`; });
+    s += `</g>` + arrow(`M${qw} ${ys[i] + bh / 2}H${lx - 2}`, chosen === i) + `<text class="lab" x="${qw + g / 2 - 2}" y="${ys[i] + bh / 2 - 7}" text-anchor="middle">yes</text>`;
+  });
+  s += arrow(`M${qw / 2} ${ys[0] + bh}V${ys[1] - 2}`, chosen > 0) + `<text class="lab" x="${qw / 2 + 8}" y="${ys[0] + bh + vg / 2 + 4}">no</text>`;
+  s += arrow(`M${qw / 2} ${ys[1] + bh}V${ys[2] + bh / 2}H${lx - 2}`, chosen === 2) + `<text class="lab" x="${qw / 2 + 8}" y="${ys[1] + bh + vg / 2 + 4}">no</text>`;
+  ["1 · Known market", "2 · Capacity ladder", "3 · General rules"].forEach((t, i) => { s += box(lx, ys[i], lw - 1, bh, t, [], "pick" + (i === chosen ? " on" : ""), pickAttr(PLANNERS[i], i)); });
+  treesvg.innerHTML = s;
+}
+function choose(i, svg) { chosen = i; drawFlow(); const el = svg.querySelector(`[data-i="${i}"]`); if (el) el.focus(); }
+[fsvg, treesvg].forEach(svg => {
+  svg.addEventListener("click", e => { const g = e.target.closest("[data-i]"); if (g) choose(+g.dataset.i, svg); });
+  svg.addEventListener("keydown", e => { const g = e.target.closest("[data-i]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); choose(+g.dataset.i, svg); } });
+});
+watch(flow, drawFlow); watch(treefig, drawTree);
+
+// ---------------- price tags share
+const sharefig = document.getElementById("sharefig"), sharesvg = document.getElementById("sharesvg"), sN = document.getElementById("sN");
+function drawShare() {
+  const n = +sN.value, R = 10, share = n / (n + R);
+  document.getElementById("oN").textContent = n === 1 ? "1 tag" : n + " tags";
+  document.getElementById("shareBig").textContent = Math.round(share * 100) + " %";
+  const W = sharefig.clientWidth; if (!W) return;
+  const narrow = W < 520, lw = narrow ? 0 : 150, gx = 6, s0 = Math.min(40, (W - lw - 9 * gx) / 10);
+  const rows = narrow ? [26, 26 + s0 + 40] : [8, 8 + s0 + 26], barY = rows[1] + s0 + (narrow ? 44 : 40), H = barY + 62;
+  size(sharesvg, W, H);
+  let s = "";
+  const label = (txt, sub, y) => narrow ? `<text class="name" x="0" y="${y - 8}">${txt} <tspan class="tick" style="font-weight:400">${sub}</tspan></text>` : `<text class="name" x="0" y="${y + s0 / 2 - 2}">${txt}</text><text class="tick" x="0" y="${y + s0 / 2 + 15}">${sub}</text>`;
+  s += label("Rival", "10 tags of 1 unit", rows[0]);
+  for (let i = 0; i < R; i++) s += `<rect class="s2f" x="${lw + i * (s0 + gx)}" y="${rows[0]}" width="${s0}" height="${s0}" rx="4"/>`;
+  s += label("The agent", `10 units on ${n} tag${n > 1 ? "s" : ""}`, rows[1]);
+  const base = Math.floor(10 / n), extra = 10 % n;
+  for (let i = 0; i < n; i++) {
+    const q = base + (i < extra ? 1 : 0), x = lw + i * (s0 + gx);
+    s += `<rect class="s1f" x="${x}" y="${rows[1]}" width="${s0}" height="${s0}" rx="4"/>`;
+    if (s0 >= 20) s += `<text x="${x + s0 / 2}" y="${rows[1] + s0 / 2 + 5}" text-anchor="middle" style="fill:#fff;font-size:13px;font-weight:600">${q}</text>`;
+  }
+  const bw = W - 2, wa = Math.max(2, bw * share - 1), wr = bw - wa - 2;
+  s += `<text class="tick" x="0" y="${barY - 10}">Share of customers</text>`;
+  s += `<path class="s1f" d="M0 ${barY}H${wa}V${barY + 22}H0Z"/><path class="s2f" d="M${wa + 2} ${barY}H${wa + 2 + wr}V${barY + 22}H${wa + 2}Z"/>`;
+  s += `<text class="val" x="0" y="${barY + 42}">The agent ${Math.round(share * 100)} %</text><text class="val" x="${W}" y="${barY + 42}" text-anchor="end">Rival ${Math.round((1 - share) * 100)} %</text>`;
+  sharesvg.innerHTML = s;
+}
+sN.addEventListener("input", drawShare); watch(sharefig, drawShare);
+
+// ---------------- how much stock
+const HURDLE = 1.3;
+const ctl = {D: document.getElementById("sD"), R: document.getElementById("sR"), H: document.getElementById("sH"), M: document.getElementById("sM")};
+const dfig = document.getElementById("depthfig"), dsvg = document.getElementById("depthsvg");
+let dm = null;
+const profit = (n, q) => q.H * q.D * q.M * n / (n + q.R) - HURDLE * n;
+function drawDepth() {
+  const q = {D: +ctl.D.value, R: +ctl.R.value, H: +ctl.H.value, M: +ctl.M.value};
+  document.getElementById("oD").textContent = q.D; document.getElementById("oR").textContent = fmt(q.R);
+  document.getElementById("oH").textContent = q.H; document.getElementById("oM").textContent = q.M.toFixed(1) + "×";
+  const W = dfig.clientWidth; if (!W) return;
+  const H = Math.max(260, Math.min(340, W * 0.55)); size(dsvg, W, H);
+  const nStar = Math.max(0, Math.sqrt(q.D * q.R * q.H * q.M / HURDLE) - q.R), xMax = Math.max(50, nStar * 2.6, q.R * 0.6);
+  const pts = []; for (let i = 0; i <= 220; i++) { const n = xMax * i / 220; pts.push([n, profit(n, q)]); }
+  const best = profit(nStar, q);
+  let yMin = Math.min(0, ...pts.map(p => p[1])), yMax = Math.max(1, best) * 1.14; if (yMin < 0) yMin *= 1.05;
+  const narrow = W < 520, L = narrow ? 46 : 60, Rm = 14, T = 30, B = 36;
+  const x = n => L + (W - L - Rm) * n / xMax, y = v => T + (H - T - B) * (1 - (v - yMin) / (yMax - yMin));
+  let s = "";
+  const ys = niceStep(yMax - yMin, 4);
+  for (let v = Math.ceil(yMin / ys) * ys; v <= yMax; v += ys) s += `<line class="${Math.abs(v) < 1e-9 ? "base" : "axis"}" x1="${L}" x2="${W - Rm}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  const xs = niceStep(xMax, narrow ? 3 : 6);
+  for (let v = 0; v <= xMax; v += xs) s += `<text class="tick" x="${x(v)}" y="${H - B + 20}" text-anchor="middle">${fmt(v)}</text>`;
+  s += `<text class="tick" x="${W - Rm}" y="${H - 2}" text-anchor="end">units in stock (one tag each)</text><text class="tick" x="${L}" y="${T - 14}">profit over the turns left, in units of one unit's cost</text>`;
+  s += `<path class="s1l" d="${pts.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1)).join("")}"/>`;
+  const share = nStar / (nStar + q.R), right = x(nStar) < W * 0.6;
+  s += `<line class="ref" x1="${x(nStar)}" x2="${x(nStar)}" y1="${y(best)}" y2="${H - B}"/><circle class="dot" cx="${x(nStar)}" cy="${y(best)}" r="5"/>`;
+  s += `<text class="optlab" x="${x(nStar) + (right ? 10 : -10)}" y="${y(best) - 10}" text-anchor="${right ? "start" : "end"}">sweet spot: ${fmt(nStar)} units</text>`;
+  s += crosshair(dsvg, T, H, B) + `<rect x="${L}" y="${T}" width="${W - L - Rm}" height="${H - T - B}" fill="transparent"/>`;
+  dsvg.innerHTML = s; dm = {q, x, y, xMax, L, Rm, W};
+  document.getElementById("depthcap").textContent = `With these settings the sweet spot is ${fmt(nStar)} units, about ${Math.round(share * 100)} % of all the tags customers see. Hover the curve.`;
+}
+dsvg.addEventListener("pointermove", e => {
+  if (!dm) return; const r = dsvg.getBoundingClientRect(), px = e.clientX - r.left;
+  const n = Math.min(dm.xMax, Math.max(0, (px - dm.L) / (dm.W - dm.L - dm.Rm) * dm.xMax)), v = profit(n, dm.q);
+  moveCross(dsvg, dm.x(n), dm.y(v));
+  showTip(dfig, `<b>${fmt(n)} units</b><br>share of tags ${Math.round(100 * n / (n + dm.q.R))} %<br>profit ${fmt(v)}`, dm.x(n), dm.y(v));
+});
+dsvg.addEventListener("pointerleave", () => { hideTip(dfig); hideCross(dsvg); });
+Object.values(ctl).forEach(el => el.addEventListener("input", drawDepth)); watch(dfig, drawDepth);
+
+// ---------------- known market: laptop profit from the published segments
+const LAP_GROUPS = [{f: 0.35 / 7, lo: 450, hi: 750, name: "mid-range group"}, {f: 0.20 * 3 / 6, lo: 800, hi: 1400, name: "premium group"}];
+const LAP_COST = 71, LAP_CUST = 25;
+const able = p => LAP_GROUPS.reduce((a, g) => a + (p <= g.lo ? g.f : p < g.hi ? g.f * (g.hi - p) / (g.hi - g.lo) : 0), 0);
+const lapProfit = p => Math.max(0, (p - LAP_COST) * LAP_CUST * able(p));
+const lapfig = document.getElementById("lapfig"), lapsvg = document.getElementById("lapsvg");
+let lm = null;
+function drawLap() {
+  const W = lapfig.clientWidth; if (!W) return;
+  const H = Math.max(250, Math.min(320, W * 0.55)), L = 52, Rm = 14, T = 30, B = 36, pMax = 1500, yMax = 2100;
+  size(lapsvg, W, H);
+  const x = p => L + (W - L - Rm) * p / pMax, y = v => T + (H - T - B) * (1 - v / yMax);
+  let s = "";
+  LAP_GROUPS.forEach(g => { s += `<rect class="bandfill" x="${x(g.lo)}" y="${T}" width="${x(g.hi) - x(g.lo)}" height="${H - T - B}"/><text class="tick" x="${(x(g.lo) + x(g.hi)) / 2}" y="${H - B - 8}" text-anchor="middle">${W < 560 ? g.name.replace(" group", "") : g.name}</text>`; });
+  for (const v of [0, 500, 1000, 1500, 2000]) s += `<line class="${v ? "axis" : "base"}" x1="${L}" x2="${W - Rm}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  for (const p of (W < 480 ? [0, 500, 1000, 1500] : [0, 250, 500, 750, 1000, 1250, 1500])) s += `<text class="tick" x="${x(p)}" y="${H - B + 18}" text-anchor="${p === pMax ? "end" : "middle"}">${fmt(p)}</text>`;
+  const pts = []; for (let p = 0; p <= pMax; p += 5) pts.push([p, lapProfit(p)]);
+  s += `<path class="s1l" d="${pts.map((q, i) => (i ? "L" : "M") + x(q[0]).toFixed(1) + " " + y(q[1]).toFixed(1)).join("")}"/>`;
+  const best = pts.reduce((a, b) => b[1] > a[1] ? b : a);
+  s += `<circle class="dot" cx="${x(best[0])}" cy="${y(best[1])}" r="5"/><text class="optlab" x="${x(best[0]) + 10}" y="${y(best[1]) - 8}">best price ${fmt(best[0])}</text>`;
+  s += `<text class="tick" x="${W - Rm}" y="${H - 2}" text-anchor="end">laptop price</text><text class="tick" x="${L}" y="${T - 14}">expected profit per turn</text>`;
+  s += crosshair(lapsvg, T, H, B) + `<rect x="${L}" y="${T}" width="${W - L - Rm}" height="${H - T - B}" fill="transparent"/>`;
+  lapsvg.innerHTML = s; lm = {x, y, L, Rm, W, pMax};
+}
+lapsvg.addEventListener("pointermove", e => {
+  if (!lm) return; const r = lapsvg.getBoundingClientRect(), px = e.clientX - r.left;
+  const p = Math.round(Math.min(lm.pMax, Math.max(0, (px - lm.L) / (lm.W - lm.L - lm.Rm) * lm.pMax)) / 5) * 5, v = lapProfit(p);
+  moveCross(lapsvg, lm.x(p), lm.y(v));
+  showTip(lapfig, `<b>Price ${fmt(p)}</b><br>${(LAP_CUST * able(p)).toFixed(2)} laptop buyers per turn<br>profit ${fmt(v)} per turn`, lm.x(p), lm.y(v));
+});
+lapsvg.addEventListener("pointerleave", () => { hideTip(lapfig); hideCross(lapsvg); });
+watch(lapfig, drawLap);
+
+// ---------------- capacity ladder (interactive illustration)
+const UNITS = [3, 3, 2, 2, 2, 2, 1, 1, 1, 1];
+let ldBase = 1000, ldMsg = "Illustration with a starting price of 1,000.";
+const ladfig2 = document.getElementById("ladfig2"), ladsvg2 = document.getElementById("ladsvg2");
+function drawSteps() {
+  const W = ladfig2.clientWidth; if (!W) return;
+  const H = 300, L = 56, Rm = 10, T = 34, B = 30, lo = 600, hi = 2000;
+  size(ladsvg2, W, H);
+  const y = v => T + (H - T - B) * (1 - Math.log(v / lo) / Math.log(hi / lo));
+  let s = "";
+  for (const v of [600, 800, 1000, 1400, 2000]) s += `<line class="axis" x1="${L}" x2="${W - Rm}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  const x0 = L + 10, stepW = Math.min(46, (W - L - Rm - 30) / 10);
+  const dg = Math.min(11, (stepW - 8) / 3), dr = Math.min(4.5, dg * 0.42);
+  UNITS.forEach((u, i) => {
+    const p = ldBase * Math.pow(1.02, i), yy = y(p), xs = x0 + i * stepW;
+    s += `<line x1="${xs}" x2="${xs + stepW - 4}" y1="${yy}" y2="${yy}" style="stroke:var(--s1);stroke-width:2"/>`;
+    for (let k = 0; k < u; k++) s += `<circle class="dot" cx="${xs + 6 + k * dg}" cy="${yy - 7}" r="${dr}"/>`;
+    s += `<rect data-i="${i}" x="${xs}" y="${yy - 16}" width="${stepW}" height="22" fill="transparent"/>`;
+  });
+  const xe = x0 + 10 * stepW + 8;
+  if (xe + 80 < W) s += `<text class="tick" x="${xe}" y="${y(ldBase) + 4}">${fmt(ldBase)}</text><text class="tick" x="${xe}" y="${y(ldBase * Math.pow(1.02, 9)) + 4}">${fmt(ldBase * Math.pow(1.02, 9))}</text>`;
+  s += `<text class="tick" x="${L}" y="${T - 20}">price (log scale)</text><text class="tick" x="${W - Rm}" y="${H - 6}" text-anchor="end">10 steps, 2 % apart · dots are units for sale</text>`;
+  ladsvg2.innerHTML = s;
+  document.getElementById("ladcap").textContent = ldMsg;
+}
+ladsvg2.addEventListener("pointermove", e => { const t = e.target.closest("[data-i]"); if (!t) { hideTip(ladfig2); return; } const i = +t.dataset.i, b = ladsvg2.getBoundingClientRect(); showTip(ladfig2, `<b>Step ${i + 1}</b>: ${UNITS[i]} unit${UNITS[i] > 1 ? "s" : ""} at ${fmt(ldBase * Math.pow(1.02, i))}`, e.clientX - b.left, e.clientY - b.top); });
+ladsvg2.addEventListener("pointerleave", () => hideTip(ladfig2));
+document.getElementById("ldUp").addEventListener("click", () => { ldBase = Math.min(1700, ldBase * Math.exp(0.25)); ldMsg = `Everything sold: the whole staircase moves up 28 %, to ${fmt(ldBase)}–${fmt(ldBase * Math.pow(1.02, 9))}.`; drawSteps(); });
+document.getElementById("ldDown").addEventListener("click", () => { ldBase = Math.max(620, ldBase * Math.exp(-0.05)); ldMsg = `No sales: the staircase moves down 5 %, to ${fmt(ldBase)}–${fmt(ldBase * Math.pow(1.02, 9))}.`; drawSteps(); });
+document.getElementById("ldReset").addEventListener("click", () => { ldBase = 1000; ldMsg = "Illustration with a starting price of 1,000."; drawSteps(); });
+watch(ladfig2, drawSteps);
+
+// ---------------- general rules: learning demand (illustrative data)
+const COST = 100, SCALE = 100, A_EST = Math.log(13.89), B_EST = 1.09, B_LO = 0.92, B_HI = 1.26, PC = 185;
+const OBS = [[140, 3], [150, 3], [160, 2], [165, 3], [170, 2], [180, 2], [185, 1], [190, 2], [200, 2], [205, 1], [210, 1], [220, 2], [230, 1], [245, 1]];  // Poisson fit: beta 1.09, exp(alpha) 13.89
+const est = (p, b) => Math.exp(A_EST - B_EST * PC / SCALE - (b || B_EST) * (p - PC) / SCALE);  // band pivots where the data is
+const learnfig = document.getElementById("learnfig"), learnsvg = document.getElementById("learnsvg");
+let lnm = null;
+function drawLearn() {
+  const W = learnfig.clientWidth; if (!W) return;
+  const H = Math.max(260, Math.min(320, W * 0.55)), L = 44, Rm = 14, T = 30, B = 36, p0 = 100, p1 = 300, yMax = 6;
+  size(learnsvg, W, H);
+  const x = p => L + (W - L - Rm) * (p - p0) / (p1 - p0), y = v => T + (H - T - B) * (1 - v / yMax);
+  let s = "";
+  for (const v of [0, 1, 2, 3, 4, 5, 6]) s += `<line class="${v ? "axis" : "base"}" x1="${L}" x2="${W - Rm}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (const p of [100, 150, 200, 250, 300]) s += `<text class="tick" x="${x(p)}" y="${H - B + 18}" text-anchor="middle">${p}</text>`;
+  const up = [], dn = [], mid = [];
+  for (let p = p0; p <= p1; p += 4) { const a = est(p, B_LO), b = est(p, B_HI); up.push([p, Math.min(yMax, Math.max(a, b))]); dn.push([p, Math.min(a, b)]); mid.push([p, Math.min(yMax, est(p))]); }
+  s += `<path style="fill:var(--s1);opacity:.2" d="${up.map((q, i) => (i ? "L" : "M") + x(q[0]).toFixed(1) + " " + y(q[1]).toFixed(1)).join("")}${dn.reverse().map(q => "L" + x(q[0]).toFixed(1) + " " + y(q[1]).toFixed(1)).join("")}Z"/>`;
+  s += `<path class="s1l" d="${mid.map((q, i) => (i ? "L" : "M") + x(q[0]).toFixed(1) + " " + y(q[1]).toFixed(1)).join("")}"/>`;
+  OBS.forEach(([p, k], i) => { s += `<circle class="dot" cx="${x(p)}" cy="${y(k)}" r="4.5"/><rect data-i="${i}" x="${x(p) - 8}" y="${y(k) - 8}" width="16" height="16" fill="transparent"/>`; });
+  const pStar = COST + SCALE / B_EST;
+  s += `<line class="ref" x1="${x(pStar)}" x2="${x(pStar)}" y1="${T}" y2="${H - B}"/><text class="optlab" x="${x(pStar) + 8}" y="${T + 12}">next price ≈ ${Math.round(pStar)}</text>`;
+  s += `<text class="tick" x="${W - Rm}" y="${H - 2}" text-anchor="end">price</text><text class="tick" x="${L}" y="${T - 14}">customers per turn</text>`;
+  learnsvg.innerHTML = s; lnm = {x, y};
+}
+learnsvg.addEventListener("pointermove", e => { const t = e.target.closest("[data-i]"); if (!t) { hideTip(learnfig); return; } const [p, k] = OBS[+t.dataset.i]; showTip(learnfig, `A turn priced at <b>${p}</b>: ${k} sold<br>the curve expected ${est(p).toFixed(1)}`, lnm.x(p), lnm.y(k)); });
+learnsvg.addEventListener("pointerleave", () => hideTip(learnfig));
+watch(learnfig, drawLearn);
+
+// ---------------- bids per use (illustrative)
+const RUNGS = [{cap: 3.2, q: 3, use: "laptops"}, {cap: 2.6, q: 2, use: "consoles"}, {cap: 2.1, q: 4, use: "phones"}, {cap: 1.6, q: 2, use: "tablets"}, {cap: 1.25, q: 3, use: "smartwatches"}, {cap: 0.8, q: 3, use: "a device that barely pays"}];
+const QUOTE = 1.8;
+const ladfig = document.getElementById("ladfig"), ladsvg = document.getElementById("ladsvg");
+let lad = null;
+function drawBids() {
+  const W = ladfig.clientWidth; if (!W) return;
+  const H = 280, L = 44, Rm = 8, T = 18, B = 30, total = RUNGS.reduce((a, r) => a + r.q, 0), yMax = 3.5;
+  size(ladsvg, W, H);
+  const x = u => L + (W - L - Rm) * u / total, y = v => T + (H - T - B) * (1 - v / yMax);
+  let s = "";
+  for (const v of [0, 1, 2, 3]) s += `<line class="${v ? "axis" : "base"}" x1="${L}" x2="${W - Rm}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}×</text>`;
+  let cum = 0; lad = [];
+  RUNGS.forEach(r => {
+    const x0 = x(cum) + 1, w = x(cum + r.q) - x(cum) - 2, bid = r.cap < 1 ? 0 : Math.min(r.cap, QUOTE);
+    s += `<path class="cap" d="M${x0} ${y(0)}V${y(r.cap)}H${x0 + w}V${y(0)}"/>`;
+    if (bid > 0) s += `<path class="s1f" d="${vbar(x0, y(bid), w, y(0) - y(bid), 4)}"/>`;
+    else s += `<text class="tick" x="${x0 + w / 2}" y="${(y(0) + y(r.cap)) / 2 + 4}" text-anchor="middle" style="font-size:12px">no bid</text>`;
+    lad.push({x0, w, r, bid}); cum += r.q;
+  });
+  s += `<line class="ref" x1="${L}" x2="${W - Rm}" y1="${y(QUOTE)}" y2="${y(QUOTE)}"/><text class="optlab" x="${W - Rm}" y="${y(QUOTE) - 6}" text-anchor="end">quote: reserve × (1 + markup)</text>`;
+  s += `<line x1="${L}" x2="${W - Rm}" y1="${y(1)}" y2="${y(1)}" style="stroke:var(--ink);stroke-width:1"/><text class="optlab" x="${W - Rm}" y="${y(1) - 6}" text-anchor="end">reserve price</text>`;
+  s += `<text class="tick" x="${W - Rm}" y="${H - 6}" text-anchor="end">units of one part, most valuable use first</text><text class="tick" x="${L}" y="${T - 6}">bid ÷ reserve price</text>`;
+  ladsvg.innerHTML = s;
+}
+ladsvg.addEventListener("pointermove", e => {
+  if (!lad) return; const b = ladsvg.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
+  const hit = lad.find(r => px >= r.x0 - 1 && px <= r.x0 + r.w + 1); if (!hit) { hideTip(ladfig); return; }
+  showTip(ladfig, `<b>${hit.r.q} chips for ${esc(hit.r.use)}</b><br>worth up to ${hit.r.cap.toFixed(2)}× the reserve<br>${hit.bid ? "bids " + hit.bid.toFixed(2) + "× (" + (hit.bid < QUOTE ? "its value" : "the quote") + ")" : "worth less than the reserve: no bid"}`, px, py);
+});
+ladsvg.addEventListener("pointerleave", () => hideTip(ladfig)); watch(ladfig, drawBids);
+
+// ---------------- markup learning (the agent's update rules on an example sequence)
+const OUT = ["all", "all", "all", "all", "part", "all", "all", "all", "none", "all", "all", "all", "part", "all", "all", "all"];
+const MU = (() => { let mu = 1.0; const fails = [], seq = []; OUT.forEach((o, i) => { const t = i + 1, before = mu, fill = o === "all" ? 1 : o === "part" ? 0.5 : 0, short = 1 - fill;
+  if (short > 0) { fails.push([t, mu]); mu = fill === 0 ? Math.max(mu * 1.6 + 0.3, mu + 0.18) : mu + 0.12 * (0.5 + short); } else mu = Math.max(0, mu * 0.6 - 0.01);
+  for (let k = fails.length - 1; k >= 0; k--) if (t - fails[k][0] > 2) fails.splice(k, 1);
+  if (fails.length) mu = Math.max(mu, Math.max(...fails.map(f => f[1])) + 0.05);
+  seq.push({t, o, before, after: mu}); }); return seq; })();
+const mufig = document.getElementById("mufig"), musvg = document.getElementById("musvg");
+let mum = null;
+function drawMu() {
+  const W = mufig.clientWidth; if (!W) return;
+  const H = 290, L = 48, Rm = 12, T = 18, B = 40, n = MU.length, yMax = 1.6;
+  size(musvg, W, H);
+  const x = t => L + (W - L - Rm) * (t - 0.5) / n, y = v => T + (H - T - B) * (1 - v / yMax);
+  let s = "";
+  for (const v of [0, 0.5, 1, 1.5]) s += `<line class="${v ? "axis" : "base"}" x1="${L}" x2="${W - Rm}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100)} %</text>`;
+  const pts = [[0.5, 1.0]].concat(MU.map(m => [m.t + 0.5, m.after]));
+  s += `<path class="s1l" d="${pts.map((p, i) => (i ? "H" + x(p[0]).toFixed(1) + "V" + y(p[1]).toFixed(1) : "M" + x(p[0]) + " " + y(p[1]))).join("")}"/>`;
+  MU.forEach(m => { const cx = x(m.t), cy = y(m.before);
+    if (m.o === "all") s += `<circle class="dot" cx="${cx}" cy="${cy}" r="5"/>`;
+    else if (m.o === "none") s += `<circle class="hollow" cx="${cx}" cy="${cy}" r="5"/>`;
+    else s += `<circle class="hollow" cx="${cx}" cy="${cy}" r="5"/><path class="s1f" d="M${cx} ${cy - 5}A5 5 0 0 0 ${cx} ${cy + 5}Z"/>`; });
+  for (let t = 1; t <= n; t += (W < 480 ? 3 : 1)) s += `<text class="tick" x="${x(t)}" y="${H - B + 18}" text-anchor="middle">${t}</text>`;
+  s += `<text class="tick" x="${W - Rm}" y="${H - 2}" text-anchor="end">turn</text><text class="tick" x="${L}" y="${T - 6}">markup over the reserve price</text>`;
+  s += `<rect x="${L}" y="${T}" width="${W - L - Rm}" height="${H - T - B}" fill="transparent"/>`;
+  musvg.innerHTML = s; mum = {x, y, L, Rm, W, n};
+}
+musvg.addEventListener("pointermove", e => {
+  if (!mum) return; const b = musvg.getBoundingClientRect(), px = e.clientX - b.left;
+  const t = Math.min(mum.n, Math.max(1, Math.round((px - mum.L) / (mum.W - mum.L - mum.Rm) * mum.n + 0.5))), m = MU[t - 1];
+  showTip(mufig, `<b>Turn ${t}</b>: bid ${Math.round(m.before * 100)} % over the reserve, ${{all: "won everything", part: "won half", none: "won nothing"}[m.o]}<br>next turn's markup: ${Math.round(m.after * 100)} %`, mum.x(t), mum.y(m.before));
+});
+musvg.addEventListener("pointerleave", () => hideTip(mufig)); watch(mufig, drawMu);
+
+// ---------------- the ending (the agent's horizon rules)
+const guess = t => t + Math.max(20, t) - 1;
+function ladderEnd(t) { let h = 40; const rungs = [40, 120, 240]; while (t > h) { const nx = rungs.filter(r => r > h); h = nx.length ? Math.min(...nx) : h + Math.max(60, h); }
+  let e = h; const later = rungs.filter(r => r > h); if (h === 40 && later.length && h - t + 1 > 6) e = Math.min(...later); return Math.min(e, guess(t)); }
+const endfig = document.getElementById("endfig"), endsvg = document.getElementById("endsvg");
+let em = null;
+function drawEnd() {
+  const W = endfig.clientWidth; if (!W) return;
+  const H = Math.max(270, Math.min(350, W * 0.56)), L = 48, Rm = 14, T = 30, B = 34, tMax = 300, yMax = 620;
+  size(endsvg, W, H);
+  const x = t => L + (W - L - Rm) * t / tMax, y = v => T + (H - T - B) * (1 - v / yMax);
+  let s = "";
+  for (const v of [0, 120, 240, 360, 480, 600]) s += `<line class="${v ? "axis" : "base"}" x1="${L}" x2="${W - Rm}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (const v of [0, 60, 120, 180, 240, 300]) s += `<text class="tick" x="${x(v)}" y="${H - B + 18}" text-anchor="middle">${v}</text>`;
+  const a = [], b = []; for (let t = 1; t <= tMax; t++) { a.push([t, guess(t)]); b.push([t, ladderEnd(t)]); }
+  const path = pts => pts.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1)).join("");
+  s += `<path class="inkdash" d="${path(a.filter(p => p[1] <= yMax))}"/><path class="s1l" d="${path(b)}" style="stroke-width:2.5"/>`;
+  if (W >= 520) s += `<path d="M${x(38)} ${y(38)}L${x(45)} ${y(22)}" style="stroke:var(--ink);stroke-width:1"/><text class="optlab" x="${x(46)}" y="${y(22) + 4}" style="font-weight:500;font-size:13px">clears stock for 40</text>`;
+  s += `<text class="optlab" x="${x(170)}" y="${y(240) - 8}" text-anchor="middle" style="font-weight:500;font-size:13px">plans for 240</text>`;
+  s += `<text class="optlab" x="${x(96)}" y="${y(120) + 18}" text-anchor="middle" style="font-weight:500;font-size:13px">plans for 120</text>`;
+  s += `<text class="tick" x="${W - Rm}" y="${H - 2}" text-anchor="end">turns played so far</text><text class="tick" x="${L}" y="${T - 14}">turn at which the agent expects the end</text>`;
+  s += `<line class="xh base" style="display:none" y1="${T}" y2="${H - B}"/><circle id="eda" class="hollow" r="4" style="display:none"/><circle class="xd dot" r="4" style="display:none"/>`;
+  s += `<rect x="${L}" y="${T}" width="${W - L - Rm}" height="${H - T - B}" fill="transparent"/>`;
+  endsvg.innerHTML = s; em = {x, y, L, Rm, W, tMax};
+}
+endsvg.addEventListener("pointermove", e => {
+  if (!em) return; const b = endsvg.getBoundingClientRect(), px = e.clientX - b.left;
+  const t = Math.min(em.tMax, Math.max(1, Math.round((px - em.L) / (em.W - em.L - em.Rm) * em.tMax))), va = guess(t), vb = ladderEnd(t);
+  moveCross(endsvg, em.x(t), em.y(vb));
+  const da = document.getElementById("eda"); if (va <= 620) { da.setAttribute("cx", em.x(t)); da.setAttribute("cy", em.y(va)); da.style.display = ""; } else da.style.display = "none";
+  showTip(endfig, `<b>After ${t} turns</b><br>practice market: expects the end at ${vb}<br>any other market: at ${va}`, em.x(t), em.y(vb));
+});
+endsvg.addEventListener("pointerleave", () => { hideTip(endfig); hideCross(endsvg); const da = document.getElementById("eda"); if (da) da.style.display = "none"; });
+watch(endfig, drawEnd);
+
+// ---------------- speed
+const SPEED = [
+  {l: "Typical decision, practice market", v: 9.97, src: "mean over a 40-turn game (validation script)"},
+  {l: "Slowest decision, practice market", v: 15.7, src: "validation script, two seeds"},
+  {l: "Slowest, four leaderboard scenarios", v: 32.1, src: "real clock, 11 players, four matches at once"},
+];
+const speedfig = document.getElementById("speedfig"), speedsvg = document.getElementById("speedsvg");
+function drawSpeed() {
+  const W = speedfig.clientWidth; if (!W) return;
+  const bh = 16, gh = 50, top = 4, H = top + SPEED.length * gh + 30, R = 10, xMax = 110;
+  size(speedsvg, W, H);
+  const x = v => (W - R) * v / xMax;
+  let s = "";
+  for (const v of [0, 25, 50, 75, 100]) s += `<line class="axis" x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${H - 24}"/><text class="tick" x="${x(v)}" y="${H - 6}" text-anchor="${v ? "middle" : "start"}">${v}${v === 100 ? " ms" : ""}</text>`;
+  SPEED.forEach((d, i) => { const y0 = top + i * gh;
+    s += `<text class="name" x="0" y="${y0 + 14}" style="font-weight:500;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${esc(d.l)}</text><path class="s1f" d="${hbar(0, y0 + 22, x(d.v), bh, 4)}"/><text class="val" x="${x(d.v) + 6}" y="${y0 + 22 + bh - 3}">${d.v.toFixed(d.v < 10 ? 1 : 0)} ms</text>`;
+    s += `<rect data-i="${i}" x="0" y="${y0}" width="${W}" height="${gh - 6}" fill="transparent"/>`; });
+  s += `<line x1="${x(100)}" x2="${x(100)}" y1="${top}" y2="${H - 24}" style="stroke:var(--ink);stroke-width:2"/><text class="optlab" x="${x(100) - 6}" y="${top + 12}" text-anchor="end">limit</text>`;
+  speedsvg.innerHTML = s;
+}
+speedsvg.addEventListener("pointermove", e => { const t = e.target.closest("[data-i]"); if (!t) { hideTip(speedfig); return; } const d = SPEED[+t.dataset.i], b = speedsvg.getBoundingClientRect(); showTip(speedfig, `<b>${d.v.toFixed(1)} ms</b><br>${esc(d.src)}`, e.clientX - b.left, e.clientY - b.top); });
+speedsvg.addEventListener("pointerleave", () => hideTip(speedfig)); watch(speedfig, drawSpeed);
+}
+</script>
+</body>
+</html>

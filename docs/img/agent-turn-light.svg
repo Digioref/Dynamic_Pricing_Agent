@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">One turn of the agent</title>
+<desc id="d">The agent looks at its cash, stock, trades, the parts on auction and its rivals. One of three pricing strategies sets prices and stock targets: the known market, the capacity ladder or the general rules. These become bids for parts, builds and price tags, which the market settles as auction, production and sales before the next turn.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b949e"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b5d63"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="419" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<text x="108.0" y="40" font-size="11.5" font-weight="600" fill="#4c5257" text-anchor="middle" letter-spacing="1.2">WHAT IT SEES</text>
+<text x="339.0" y="40" font-size="11.5" font-weight="600" fill="#4c5257" text-anchor="middle" letter-spacing="1.2">1 · PICK A STRATEGY</text>
+<text x="607.0" y="40" font-size="11.5" font-weight="600" fill="#4c5257" text-anchor="middle" letter-spacing="1.2">2 · DECIDE</text>
+<text x="840.0" y="40" font-size="11.5" font-weight="600" fill="#4c5257" text-anchor="middle" letter-spacing="1.2">3 · THE MARKET SETTLES</text>
+<path d="M192 99.0H229" stroke="#8b949e" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M446 99.0H482" stroke="#0b5d63" stroke-width="2.5" fill="none"/>
+<path d="M482 99.0H515" stroke="#0b5d63" stroke-width="2.5" fill="none" marker-end="url(#b)"/>
+<path d="M696 99.0H741" stroke="#8b949e" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M192 203.0H229" stroke="#8b949e" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M446 203.0H482" stroke="#0b5d63" stroke-width="2.5" fill="none"/>
+<path d="M482 203.0H515" stroke="#0b5d63" stroke-width="2.5" fill="none" marker-end="url(#b)"/>
+<path d="M696 203.0H741" stroke="#8b949e" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M192 307.0H229" stroke="#8b949e" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M446 307.0H482" stroke="#0b5d63" stroke-width="2.5" fill="none"/>
+<path d="M482 307.0H515" stroke="#0b5d63" stroke-width="2.5" fill="none" marker-end="url(#b)"/>
+<path d="M696 307.0H741" stroke="#8b949e" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M482 99.0V307.0" stroke="#0b5d63" stroke-width="2.5" fill="none"/>
+<path d="M840.0 136V163" stroke="#8b949e" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M840.0 240V267" stroke="#8b949e" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M840.0 344V378H108.0V347" stroke="#8b949e" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="324.0" y="369" width="300" height="18" fill="#ffffff"/>
+<text x="474.0" y="382.5" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">cash, stock and trades update · next turn</text>
+<rect x="24" y="62" width="168" height="282" rx="6" fill="#ffffff" stroke="#c9d1d9" stroke-width="1.5"/>
+<text x="108.0" y="145.5" font-size="15" font-weight="600" fill="#14161a" text-anchor="middle">The observation</text>
+<text x="108.0" y="171.5" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">own cash, stock</text>
+<text x="108.0" y="188.5" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">and trades</text>
+<text x="108.0" y="222.5" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">parts on auction</text>
+<text x="108.0" y="256.5" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">rivals' cash</text>
+<text x="108.0" y="273.5" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">and stock</text>
+<rect x="232" y="62" width="214" height="74" rx="6" fill="#e7f2f1" stroke="#0b5d63" stroke-width="2"/>
+<text x="339.0" y="89" font-size="15" font-weight="600" fill="#14161a" text-anchor="middle">Known market</text>
+<text x="339.0" y="109" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">official practice market</text>
+<text x="339.0" y="126" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">uses its published customers</text>
+<rect x="232" y="166" width="214" height="74" rx="6" fill="#e7f2f1" stroke="#0b5d63" stroke-width="2"/>
+<text x="339.0" y="193" font-size="15" font-weight="600" fill="#14161a" text-anchor="middle">Capacity ladder</text>
+<text x="339.0" y="213" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">few devices per turn</text>
+<text x="339.0" y="230" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">a staircase of prices</text>
+<rect x="232" y="270" width="214" height="74" rx="6" fill="#e7f2f1" stroke="#0b5d63" stroke-width="2"/>
+<text x="339.0" y="297" font-size="15" font-weight="600" fill="#14161a" text-anchor="middle">General rules</text>
+<text x="339.0" y="317" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">every other market</text>
+<text x="339.0" y="334" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">learns demand while selling</text>
+<rect x="518" y="62" width="178" height="74" rx="6" fill="#ffffff" stroke="#c9d1d9" stroke-width="1.5"/>
+<text x="607.0" y="95" font-size="15" font-weight="600" fill="#14161a" text-anchor="middle">Bids for parts</text>
+<text x="607.0" y="115" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">never above their value</text>
+<rect x="518" y="166" width="178" height="74" rx="6" fill="#ffffff" stroke="#c9d1d9" stroke-width="1.5"/>
+<text x="607.0" y="199" font-size="15" font-weight="600" fill="#14161a" text-anchor="middle">Builds</text>
+<text x="607.0" y="219" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">best margin first</text>
+<rect x="518" y="270" width="178" height="74" rx="6" fill="#ffffff" stroke="#c9d1d9" stroke-width="1.5"/>
+<text x="607.0" y="303" font-size="15" font-weight="600" fill="#14161a" text-anchor="middle">Price tags</text>
+<text x="607.0" y="323" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">one per unit of stock</text>
+<rect x="744" y="62" width="192" height="74" rx="6" fill="#f4f7f7" stroke="#c9d1d9" stroke-width="1.5"/>
+<text x="840.0" y="95" font-size="15" font-weight="600" fill="#14161a" text-anchor="middle">Auction</text>
+<text x="840.0" y="115" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">sealed, pay what you bid</text>
+<rect x="744" y="166" width="192" height="74" rx="6" fill="#f4f7f7" stroke="#c9d1d9" stroke-width="1.5"/>
+<text x="840.0" y="199" font-size="15" font-weight="600" fill="#14161a" text-anchor="middle">Production</text>
+<text x="840.0" y="219" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">recipes, optional cap</text>
+<rect x="744" y="270" width="192" height="74" rx="6" fill="#f4f7f7" stroke="#c9d1d9" stroke-width="1.5"/>
+<text x="840.0" y="303" font-size="15" font-weight="600" fill="#14161a" text-anchor="middle">Sales</text>
+<text x="840.0" y="323" font-size="13" font-weight="400" fill="#4c5257" text-anchor="middle">customers pick tags</text>
+</svg>
