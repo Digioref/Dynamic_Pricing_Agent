@@ -179,7 +179,8 @@ How each part of the agent behaves, in plain words and with its parameters, is i
 ## Team
 The team is composed of:
 
-- Francesco Di Giore [@Digioref](https://github.com/Digioref)
 - Emanuele Andaloro [@EmaAnd8](https://github.com/EmaAnd8)
-- Federico de Introna [@federicodeintrona](https://github.com/federicodeintrona)
 - Alessandro Conti [@AlessandroConti11](https://github.com/AlessandroConti11).
+- Federico De Introna [@federicodeintrona](https://github.com/federicodeintrona)
+- Francesco Di Giore [@Digioref](https://github.com/Digioref)
+
